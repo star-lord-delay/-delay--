@@ -1,5 +1,5 @@
 //遅延テスト//
-const TEST_MODE_DELAY = null;
+const TEST_MODE_DELAY = 50;
 
 const API_BASE_URL = 'http://localhost:3000/api';
 const stationData = {
@@ -161,16 +161,24 @@ async function updateApp(stationName) {
 //画面描画//
 function renderUI(stationName, trainData, busData) {
     const alertBanner = document.getElementById('alertBanner');
+    const alertText = document.getElementById('alert-Text');
     const headerTag = document.getElementById('header-Tag');
 
     //遅延バナー//
-    if (trainData.delayMinutes > 0) {
+    if (trainData.isCanceled) {
         alertBanner.style.display = 'block';
-        document.getElementById('alert-Text').textContent = `${trainData.delayMinutes}分遅延を反映済みです`;   
+        alertText.textContent = "現在、路線が運休または運転見合わせです";
+    } else if (trainData.delayMinutes > 0){
+        alertBanner.style.display = 'block';
+        alertText.textContent = `${trainData.delayMinutes}分遅延を反映済みです`;
+    } else if (trainData.alertMessage) {
+        alertBanner.style.display = 'block';
+        alertText.textContent = trainData.alertMessage;
     } else {
         alertBanner.style.display = 'none';
-        headerTag.textContent = "delay-0";
+        headerTag.textContent = "安心通学ナビ delay-0";
     }
+
     //時刻の反映//
     const trainTimeEl = document.getElementById('recTrainTime');
     if (trainTimeEl) trainTimeEl.textContent = busData.recommendTrain || "--:--";

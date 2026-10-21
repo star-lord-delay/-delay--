@@ -139,7 +139,7 @@ exports.getBusSchedule = async (req, res, next) => {
         const aM = totalMins % 60;
         const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
 
-        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay * 60, aTime);
+        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay * 0, aTime);
         const rawTime = schedule ? (schedule.bus_departure_time || schedule.busTime || schedule.adjusted_arrival_time) : null;
         let fBusTime = rawTime ? String(rawTime).slice(0, 5) : "利用できるバスがありません";
 
@@ -286,42 +286,45 @@ exports.getSuigunStatus = async (req, res, next) => {
 
   try {
     let delayMinutes = 0;
-    let isCanceled = false;
-    let rawText = "平常運転です。";
-    let alertMessage = "";
+    let statusMessage = "平常運転です。";
 
     if (baseUrl && apiKey) {
       const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Suigun&acl:consumerKey=${apiKey}`;
       const response = await fetch(targetUrl);
+
       if (response.ok) {
         const infoData = await response.json();
         if (infoData.length > 0 && infoData[0]["odpt:trainInformationText"]) {
-          rawText = infoData[0]["odpt:trainInformationText"].ja;
-          if (rawText.includes("運休") || rawText.includes("運転見合わせ")) {
-            isCanceled = true;
-            delayMinutes = 0;
-            alertMessage = "水郡線は運休中です。";
-          } else {
-            const match = rawText.match(/(\d+)分遅れ/);
-            if (match) {
-              delayMinutes = parseInt(match[1], 10);
-              alertMessage = `水郡線は${delayMinutes}分遅れています。`;
-            } else if (!rawText.includes("平常")) {
-              delayMinutes = 0;
-              alertMessage = "水郡線のダイヤが乱れています。";
-            }
+          const rawText = infoData[0]["odpt:trainInformationText"].ja;
+          const match = rawText.match(/(\d+)分遅れ/);
+
+          if (match) {
+            delayMinutes = parseInt(match[1], 10);
           }
         }
-      }
+      } 
     }
 
     if (testDelay !== null) {
       delayMinutes = testDelay;
-      rawText = `[テスト] 水郡線で遅れが出ています。`;
-      alertMessage = `[テスト] 水郡線は${delayMinutes}分遅れています。`;
+      statusMessage = `[テスト] 水郡線は${delayMinutes}分遅れています。`;
+    } else if (delayMinutes > 0) {
+      statusMessage = `水郡線は${delayMinutes}分遅れています。`;
     }
-    res.json({ success: true, delayMinutes: delayMinutes, isCanceled: isCanceled, infoText: rawText, alertMessage: alertMessage});
+    res.json({ 
+      success: true, 
+      delayMinutes: delayMinutes, 
+      infoText: statusMessage,
+      isCanceled: false,
+      alertMessage: ""
+    });
   } catch (error) {
-    res.json({ success: true, delayMinutes: testDelay !== null ? testDelay : 0, isCanceled: false, infoText: testDelay !== null ? `【テスト】${testDelay}分遅延` : "情報取得エラー（平常運転と仮定）", alertMessage: testDelay !== null ? `${testDelay}分遅延` : ""});
+    res.json({
+      success: true, 
+      delayMinutes: testDelay !== null ? testDelay : 0, 
+      infoText: testDelay !== null ? `【テスト】${testDelay}分遅延` : "情報取得エラー（平常運転と仮定）", 
+      isCanceled: false, 
+      alertMessage: ""
+    })
   }
 }
