@@ -15,6 +15,7 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/user', require('./routes/userStationRoutes'));
 app.use('/api/train-status', require('./routes/trainStatusRoutes'));
+app.use('/api/suigun-status', require('./routes/suigunStatusRoutes'));
 app.use('/api/bus-schedule', require('./routes/busScheduleRoutes'));
 
 app.get('/health', (req, res) => {

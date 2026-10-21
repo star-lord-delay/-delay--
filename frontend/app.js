@@ -1,3 +1,6 @@
+//遅延テスト//
+const TEST_MODE_DELAY = 30;
+
 const API_BASE_URL = 'http://localhost:3000/api';
 const stationData = {
     "常磐線（取手・土浦方面）": [
@@ -123,12 +126,29 @@ async function updateApp(stationName) {
 
     try {
         // 遅延情報取得//
-        const trainRes = await fetch(`${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}`);
-        if (!trainRes.ok) throw new Error("遅延情報の取得に失敗しました");
-        const trainData = await trainRes.json();
+        const isSuigun = stationData["水郡線（常陸大宮・大子方面）"].includes(stationName) || stationData["水郡線（常陸太田方面）"].includes(stationName);
+        let trainData = { delayMinutes: 0 };
+
+        if (isSuigun) {
+            const fetchUrl = TEST_MODE_DELAY !== null 
+                ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` 
+                : `${API_BASE_URL}/suigun-status`;
+
+            const suigunRes = await fetch(fetchUrl);
+            if (!suigunRes.ok) throw new Error("水郡線遅延情報の取得に失敗しました");
+            trainData = await suigunRes.json();
+        } else {
+            const fetchUrl = TEST_MODE_DELAY !== null 
+                ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${TEST_MODE_DELAY}` 
+                : `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}`;
+
+            const trainRes = await fetch(fetchUrl);
+            if (!trainRes.ok) throw new Error("常磐線の遅延情報の取得に失敗しました");
+            trainData = await trainRes.json();
+        }
 
         //DBからバス時刻取得　朝にするテストの場合末尾に&testTime=08:00を追加//
-        const busRes = await fetch(`${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`);
+        const busRes = await fetch(`${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}&testTime=07:30`);
         if (!busRes.ok) throw new Error("バス時刻の取得に失敗しました");
         const busData = await busRes.json();
         // データを表示

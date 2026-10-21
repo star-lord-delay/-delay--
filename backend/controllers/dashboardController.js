@@ -134,7 +134,7 @@ exports.getBusSchedule = async (req, res, next) => {
 
       for (const tTime of nextTrain) {
         const [tH, tM] = tTime.split(':').map(Number);
-        const totalMins = tH * 60 + tM + travelMins;
+        const totalMins = (tH * 60) + tM + travelMins + delay;
         const aH = Math.floor(totalMins / 60) % 24;
         const aM = totalMins % 60;
         const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
@@ -174,7 +174,7 @@ exports.getBusSchedule = async (req, res, next) => {
               const tTime = train["odpt:departureTime"];
               const [tH, tM] = tTime.split(':').map(Number);
 
-              const totalMins = tH * 60 + tM + travelMins;
+              const totalMins = (tH * 60) + tM + travelMins + delay;
               const aH = Math.floor(totalMins / 60) % 24;
               const aM = totalMins % 60;
               const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
@@ -241,50 +241,40 @@ exports.getBusSchedule = async (req, res, next) => {
 exports.getTrainStatus = async (req, res, next) => {
   const baseUrl = process.env.TRAIN__JOBAN_DELAY_API_URL;
   const apiKey = process.env.TRAIN__JOBAN_DELAY_API_KEY;
-
-  if (!apiKey) {
-    return res.json({ success: true, delayMinutes: 0, infoText: "遅延情報APIキーが設定されていません。"});
-  }
+  const testDelay = req.query.testDelay ? parseInt(req.query.testDelay, 10) : null;
 
   try {
-    const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Joban&acl:consumerKey=${apiKey}`;
-    const response = await fetch(targetUrl);
-    if (!response.ok) {
-      return res.status(502).json({ success: false, message: '運行情報APIがエラーを返しました。' });
-    }
-    const trains = await response.json();
-    let maxDelaySeconds = 0;
+    let delayMinutes = 0;
+    let statusMessage = "常磐線は平常運転です。";
 
-    if (Array.isArray(trains)) {
-      for (const train of trains) {
-        if (train["odpt:delay"] && train["odpt:delay"] > maxDelaySeconds) {
-          maxDelaySeconds = train["odpt:delay"];
+    if (apiKey) {
+      const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Joban&acl:consumerKey=${apiKey}`;
+      const response = await fetch(targetUrl);
+      if (response.ok) {
+        const trains = await response.json();
+        let maxDelaySeconds = 0;
+        if (Array.isArray(trains)) {
+          for (const train of trains) {
+            if (train["odpt:delay"] && train["odpt:delay"] > maxDelaySeconds) {
+              maxDelaySeconds = train["odpt:delay"];
+            }
+          }
         }
+        delayMinutes = Math.floor(maxDelaySeconds / 60);
       }
     }
 
-    const delayMinutes = Math.floor(maxDelaySeconds / 60);
-
-    let statusMessage = `常磐線は平常運転です。`;
-    if (delayMinutes > 0) {
-        statusMessage = `常磐線は${delayMinutes}分遅れています。`;
+    if (testDelay !== null) {
+      delayMinutes = testDelay;
+      statusMessage = `[テスト] 常磐線は${delayMinutes}分遅れています。`;
+    } else if (delayMinutes > 0) {
+      statusMessage = `常磐線は${delayMinutes}分遅れています。`;
     }
 
-    //テスト遅延//
-    // let delayMinutes = Math.floor(maxDelaySeconds / 60);
-    // delayMinutes = 45;
-    // let statusMessage = `常磐線は平常運転です。`;
-    // if (delayMinutes > 0) {
-    //     statusMessage = `常磐線は${delayMinutes}分遅れています。`;
-    // }
-
-    res.json({
-      success: true,
-      delayMinutes: delayMinutes,
-      infoText: statusMessage
-    });
+    res.json({ success: true, delayMinutes: delayMinutes, infoText: statusMessage });
   } catch (error) {
-    next(error);
+    res.json({ success: true, delayMinutes: testDelay !== null ? testDelay : 0, infoText: testDelay !== null ? `【テスト】${testDelay}分遅延` : "情報取得エラー（平常運転と仮定）"
+    });
   }
 };
 
@@ -292,60 +282,46 @@ exports.getTrainStatus = async (req, res, next) => {
 exports.getSuigunStatus = async (req, res, next) => {
   const baseUrl = process.env.TRAIN__SUIGUN_TIME_API_URL;
   const apiKey = process.env.TRAIN__SUIGUN_TIME_API_KEY;
+  const testDelay = req.query.testDelay ? parseInt(req.query.testDelay, 10) : null;
 
-  if (!baseUrl || !apiKey) {
-    return res.json({
-      success: true,
-      delayMinutes: 0,
-      isCanceled: false,
-      infoText: "水郡線の運行情報APIが設定されていません。"
-    });
-  }
   try {
-    const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Suigun&acl:consumerKey=${apiKey}`;
-    const response = await fetch(targetUrl);
-
-    if (!response.ok) {
-      return res.status(502).json({
-        success: false,
-        message: '水郡線の運行情報APIがエラーを返しました。'
-      });
-    }
-    const infoData = await response.json();
     let delayMinutes = 0;
     let isCanceled = false;
-    let alertMessage = "";
     let rawText = "平常運転です。";
+    let alertMessage = "";
 
-    if (infoData.length > 0 && infoData[0]["odpt:trainInformationText"]) {
-      rawText = infoData[0]["odpt:trainInformationText"].ja;
-
-      if (rawText.includes("運休") || rawText.includes("運転見合わせ")) {
-        isCanceled = true;
-        delayMinutes = 999;
-        alertMessage = "水郡線は運休中です。";
-      }
-      else{
-        const match = rawText.match(/(\d+)分遅れ/);
-        if (match) {
-          delayMinutes = parseInt(match[1], 10);
-          alertMessage = `水郡線は${delayMinutes}分遅れています。`;
-        }
-        else if (rawText !== "平常運転") {
-          delayMinutes = 999;
-          alertMessage = "水郡線のダイヤが乱れています。";
+    if (baseUrl && apiKey) {
+      const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Suigun&acl:consumerKey=${apiKey}`;
+      const response = await fetch(targetUrl);
+      if (response.ok) {
+        const infoData = await response.json();
+        if (infoData.length > 0 && infoData[0]["odpt:trainInformationText"]) {
+          rawText = infoData[0]["odpt:trainInformationText"].ja;
+          if (rawText.includes("運休") || rawText.includes("運転見合わせ")) {
+            isCanceled = true;
+            delayMinutes = 999;
+            alertMessage = "水郡線は運休中です。";
+          } else {
+            const match = rawText.match(/(\d+)分遅れ/);
+            if (match) {
+              delayMinutes = parseInt(match[1], 10);
+              alertMessage = `水郡線は${delayMinutes}分遅れています。`;
+            } else if (rawText !== "平常運転") {
+              delayMinutes = 999;
+              alertMessage = "水郡線のダイヤが乱れています。";
+            }
+          }
         }
       }
     }
 
-    res.json({
-      success: true,
-      delayMinutes: delayMinutes,
-      isCanceled: isCanceled,
-      infoText: rawText,
-      alertMessage: alertMessage
-    });
+    if (testDelay !== null) {
+      delayMinutes = testDelay;
+      rawText = `[テスト] 水郡線で遅れが出ています。`;
+      alertMessage = `[テスト] 水郡線は${delayMinutes}分遅れています。`;
+    }
+    res.json({ success: true, delayMinutes: delayMinutes, isCanceled: isCanceled, infoText: rawText, alertMessage: alertMessage});
   } catch (error) {
-    next(error);
+    res.json({ success: true, delayMinutes: testDelay !== null ? testDelay : 0, isCanceled: false, infoText: testDelay !== null ? `【テスト】${testDelay}分遅延` : "情報取得エラー（平常運転と仮定）", alertMessage: testDelay !== null ? `${testDelay}分遅延` : ""});
   }
-};
+}
