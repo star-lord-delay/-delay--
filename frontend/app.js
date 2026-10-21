@@ -1,5 +1,5 @@
 //遅延テスト//
-const TEST_MODE_DELAY = 30;
+const TEST_MODE_DELAY = null;
 
 const API_BASE_URL = 'http://localhost:3000/api';
 const stationData = {

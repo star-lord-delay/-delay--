@@ -299,15 +299,15 @@ exports.getSuigunStatus = async (req, res, next) => {
           rawText = infoData[0]["odpt:trainInformationText"].ja;
           if (rawText.includes("運休") || rawText.includes("運転見合わせ")) {
             isCanceled = true;
-            delayMinutes = 999;
+            delayMinutes = 0;
             alertMessage = "水郡線は運休中です。";
           } else {
             const match = rawText.match(/(\d+)分遅れ/);
             if (match) {
               delayMinutes = parseInt(match[1], 10);
               alertMessage = `水郡線は${delayMinutes}分遅れています。`;
-            } else if (rawText !== "平常運転") {
-              delayMinutes = 999;
+            } else if (!rawText.includes("平常")) {
+              delayMinutes = 0;
               alertMessage = "水郡線のダイヤが乱れています。";
             }
           }
