@@ -1,7 +1,10 @@
-//遅延テスト//
+//遅延テスト 50//
 const TEST_MODE_DELAY = null;
+//時刻テスト"09:30"//
+const TEST_MODE_TIME = "07:30";
 
 const API_BASE_URL = 'http://localhost:3000/api';
+
 const stationData = {
     "常磐線（取手・土浦方面）": [
         "赤塚", "内原", "友部", "羽鳥", "石岡", "高浜", "神立", "土浦", "荒川沖", "ひたち野うしく", "牛久", "龍ヶ崎", "藤代", "取手"
@@ -124,6 +127,37 @@ async function updateApp(stationName) {
         candidateList.innerHTML = `<p class="candidate__loading" style="text-align:center; padding: 20px; color: #666;">最新のダイヤと遅延情報を計算中</p>`;
     }
 
+//9時10分以降スクールバス処理を止める//
+    let currentHour, currentMinute;
+
+    if (TEST_MODE_TIME !== null) {
+        // テストモードの時刻を使用する場合//
+        const timeParts = TEST_MODE_TIME.split(':');
+        currentHour = parseInt(timeParts[0], 10);
+        currentMinute = parseInt(timeParts[1], 10);
+    } else {
+        //本番モードの現在時刻を使用する場合//
+        const now = new Date();
+        currentHour = now.getHours();
+        currentMinute = now.getMinutes();
+    }
+
+    if (currentHour > 9 || (currentHour === 9 && currentMinute > 10)) {
+        const busTimeEl = document.getElementById('recBusTime');
+        const planBox = document.getElementById('planBox');
+
+        if (busTimeEl) {
+            busTimeEl.textContent = "本日の朝の運行は終了しました";
+            busTimeEl.style.fontSize = "16px";
+            busTimeEl.style.color = "#dc2626";
+            if (planBox) planBox.style.borderColor = "#dc2626";
+        }
+        if (candidateList) {
+            candidateList.innerHTML = `<p style="text-align:center; padding: 20px; color: #dc2626; font-weight:bold;">本日の案内は終了しました。<br>明日のご利用をお待ちしております。</p>`;
+        }
+        return;
+    }
+
     try {
         // 遅延情報取得//
         const isSuigun = stationData["水郡線（常陸大宮・大子方面）"].includes(stationName) || stationData["水郡線（常陸太田方面）"].includes(stationName);
@@ -147,8 +181,13 @@ async function updateApp(stationName) {
             trainData = await trainRes.json();
         }
 
-//DBからバス時刻取得　朝にするテストの場合末尾に&testTime=07:30を追加//
-        const busRes = await fetch(`${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`);
+//DBからバス時刻取得//
+        let busApiUrl = `${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`;
+        if (TEST_MODE_TIME !== null) {
+            busApiUrl += `&testTime=${TEST_MODE_TIME}`;
+        }
+
+        const busRes = await fetch(busApiUrl);
         if (!busRes.ok) throw new Error("バス時刻の取得に失敗しました");
         const busData = await busRes.json();
         // データを表示
