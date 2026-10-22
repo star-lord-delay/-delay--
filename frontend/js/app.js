@@ -1,5 +1,5 @@
 //遅延テスト//
-const TEST_MODE_DELAY = 50;
+const TEST_MODE_DELAY = null;
 
 const API_BASE_URL = 'http://localhost:3000/api';
 const stationData = {
@@ -13,7 +13,7 @@ const stationData = {
         "常陸青柳", "常陸津田", "後台", "下菅谷", "中菅谷", "上菅谷", "常陸鴻巣", "瓜連", "静", "常陸大宮", "玉川村", "野上原", "山方宿", "中舟生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮"
     ],
     "水郡線（常陸太田方面）": [
-        "南酒出", "額田", "河合", "谷川原", "常陸太田"
+        "南酒出", "額田", "河合", "谷河原", "常陸太田"
     ]
 };
 
@@ -147,8 +147,8 @@ async function updateApp(stationName) {
             trainData = await trainRes.json();
         }
 
-        //DBからバス時刻取得　朝にするテストの場合末尾に&testTime=08:00を追加//
-        const busRes = await fetch(`${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}&testTime=07:30`);
+//DBからバス時刻取得　朝にするテストの場合末尾に&testTime=07:30を追加//
+        const busRes = await fetch(`${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`);
         if (!busRes.ok) throw new Error("バス時刻の取得に失敗しました");
         const busData = await busRes.json();
         // データを表示
