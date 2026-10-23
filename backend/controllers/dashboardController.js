@@ -139,7 +139,7 @@ exports.getBusSchedule = async (req, res, next) => {
         const aM = totalMins % 60;
         const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
 
-        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay * 0, aTime);
+        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay, aTime);
         const rawTime = schedule ? (schedule.bus_departure_time || schedule.busTime || schedule.adjusted_arrival_time) : null;
         let fBusTime = rawTime ? String(rawTime).slice(0, 5) : "利用できるバスがありません";
 
@@ -179,7 +179,7 @@ exports.getBusSchedule = async (req, res, next) => {
               const aM = totalMins % 60;
               const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
 
-              const schedule = await Dashboard.findNextBus(station.trim(), weekday, delay * 60, aTime);
+              const schedule = await Dashboard.findNextBus(station.trim(), weekday, delay, aTime);
               const rawTime = schedule ? (schedule.bus_departure_time || schedule.bus_time || schedule.adjusted_arrival_time) : null;
               let fBusTime = rawTime ? String(rawTime).slice(0, 5) : "利用できるバスがありません";
 
@@ -252,6 +252,7 @@ exports.getTrainStatus = async (req, res, next) => {
       const response = await fetch(targetUrl);
       if (response.ok) {
         const trains = await response.json();
+        // console.log("【JRからの生データ】", JSON.stringify(trains, null, 2));
         let maxDelaySeconds = 0;
         if (Array.isArray(trains)) {
           for (const train of trains) {

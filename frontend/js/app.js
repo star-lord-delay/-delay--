@@ -1,6 +1,6 @@
 //遅延テスト 50//
-const TEST_MODE_DELAY = null;
-//時刻テスト"09:30"//
+const TEST_MODE_DELAY = 50;
+//時刻テスト"07:30"//
 const TEST_MODE_TIME = "07:30";
 
 const API_BASE_URL = 'http://localhost:3000/api';
