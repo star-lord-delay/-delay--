@@ -165,6 +165,7 @@ exports.getBusSchedule = async (req, res, next) => {
         const timeRes = await fetch(targetUrl);
         if (timeRes.ok) {
           const timeData = await timeRes.json();
+          console.log("【JRからのデータ：常磐線時刻表】", JSON.stringify(timeData, null, 2));
           if (timeData.length > 0) {
             const timetable = timeData[0]["odpt:stationTimetableObject"];
             const futureTrains = timetable.filter(t => t["odpt:departureTime"] >= currentTimeStr);
@@ -252,7 +253,7 @@ exports.getTrainStatus = async (req, res, next) => {
       const response = await fetch(targetUrl);
       if (response.ok) {
         const trains = await response.json();
-        // console.log("【JRからの生データ】", JSON.stringify(trains, null, 2));
+        console.log("【JRからのデータ：常磐線遅延】", JSON.stringify(trains, null, 2));
         let maxDelaySeconds = 0;
         if (Array.isArray(trains)) {
           for (const train of trains) {
@@ -295,6 +296,7 @@ exports.getSuigunStatus = async (req, res, next) => {
 
       if (response.ok) {
         const infoData = await response.json();
+        console.log("【JRからのデータ：水郡線遅延】", JSON.stringify(infoData, null, 2));
         if (infoData.length > 0 && infoData[0]["odpt:trainInformationText"]) {
           const rawText = infoData[0]["odpt:trainInformationText"].ja;
           const match = rawText.match(/(\d+)分遅れ/);
