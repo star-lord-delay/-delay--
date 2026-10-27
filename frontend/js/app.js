@@ -1,5 +1,5 @@
 //遅延テスト 50//
-const TEST_MODE_DELAY = 50;
+const TEST_MODE_DELAY = null;
 //時刻テスト"07:30"//
 const TEST_MODE_TIME = "07:30";
 
@@ -225,6 +225,7 @@ function renderUI(stationName, trainData, busData) {
     if (statusLabel) statusLabel.textContent = "推奨プラン";
     const busTimeEl = document.getElementById('recBusTime');
     const planBox = document.getElementById('planBox');
+    const alternativeBox = document.getElementById('alternativeRouteBox');
 
     if (busTimeEl) {
         const isMissed = busData.isLate || busData.recommendBus === "利用できるバスがありません";
@@ -234,17 +235,20 @@ function renderUI(stationName, trainData, busData) {
             busTimeEl.style.color = "#dc2626";
             busTimeEl.style.whiteSpace = "normal";
             if (planBox) planBox.style.borderColor = "#dc2626";
+            if (alternativeBox) alternativeBox.style.display = 'block';
         } else if (busData.recommendBus) {
             busTimeEl.textContent = `${busData.recommendBus}発`;
             busTimeEl.style.fontSize = "32px";
             busTimeEl.style.color = "";
             if (planBox) planBox.style.borderColor = "#10b981";
+            if (alternativeBox) alternativeBox.style.display = 'none';
         
         } else {
             busTimeEl.textContent = "--:--発";
             busTimeEl.style.fontSize = "32px";
             busTimeEl.style.color = "";
             if (planBox) planBox.style.borderColor = "#10b981";
+            if (alternativeBox) alternativeBox.style.display = 'none';
         }
     }
     //候補リスト//
