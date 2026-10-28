@@ -5,6 +5,11 @@ const TEST_MODE_TIME = "07:30";
 
 const API_BASE_URL = 'http://localhost:3000/api';
 
+//通知の許可をリクエスト//
+if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+}
+
 const stationData = {
     "常磐線（取手・土浦方面）": [
         "赤塚", "内原", "友部", "羽鳥", "石岡", "高浜", "神立", "土浦", "荒川沖", "ひたち野うしく", "牛久", "龍ヶ崎", "藤代", "取手"
@@ -210,6 +215,11 @@ function renderUI(stationName, trainData, busData) {
     } else if (trainData.delayMinutes > 0){
         alertBanner.style.display = 'block';
         alertText.textContent = `${trainData.delayMinutes}分遅延を反映済みです`;
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("安心通学ナビ delay-0", {
+                body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
+            })
+        }
     } else if (trainData.alertMessage) {
         alertBanner.style.display = 'block';
         alertText.textContent = trainData.alertMessage;
