@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ログイン | 安心通学ナビ delay-0</title>
+<link rel="stylesheet" href="../css/login.css">
+<script src="../js/login.js" defer></script>
+</head>
+<body>
+<main class="login-container">
+    <section class="login-card">
+    <header class="brand">
+        <div class="brand-icon" aria-hidden="true">🚌</div>
+        <h1>安心通学ナビ</h1>
+        <p class="subtitle">delay-0</p>
+        <p class="catchphrase">
+        毎日の通学を、もっと安心に。
+        </p>
+    </header>
+
+    <div class="form-heading">
+        <h2>ログイン</h2>
+        <p>アカウント情報を入力してください。</p>
+    </div>
+
+    <form id="loginForm">
+        <div class="form-group">
+        <label for="email">メールアドレス</label>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="example@email.com"
+            autocomplete="email"
+            required
+        >
+        </div>
+
+        <div class="form-group">
+        <label for="password">パスワード</label>
+        <div class="password-wrapper">
+            <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="パスワードを入力"
+            autocomplete="current-password"
+            required
+            >
+            <button
+            type="button"
+            id="togglePassword"
+            class="toggle-password"
+            aria-label="パスワードを表示"
+            aria-pressed="false"
+            >
+            表示
+            </button>
+        </div>
+        </div>
+
+        <p id="message" class="message" role="status"
+        aria-live="polite"></p>
+
+        <button type="submit" class="login-button">
+        ログイン
+        </button>
+    </form>
+
+    <footer class="login-footer">
+        <p>
+    アカウントをお持ちでない方は
+        </p>
+        <a href="register.html" id="registerLink">新規登録はこちら</a>
+    </footer>
+    </section>
+
+    <p class="copyright">
+    &copy; 2026 安心通学ナビ delay-0
+    </p>
+</main>
+</body>
+</html>

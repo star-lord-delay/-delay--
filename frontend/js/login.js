@@ -1,0 +1,89 @@
+
+const loginForm = document.getElementById("loginForm");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const togglePassword = document.getElementById("togglePassword");
+const message = document.getElementById("message");
+const registerLink = document.getElementById("registerLink");
+
+// パスワードの表示・非表示
+togglePassword.addEventListener("click", () => {
+  const isHidden = passwordInput.type === "password";
+
+  passwordInput.type = isHidden ? "text" : "password";
+  togglePassword.textContent = isHidden ? "非表示" : "表示";
+  togglePassword.setAttribute(
+    "aria-label",
+    isHidden ? "パスワードを非表示" : "パスワードを表示"
+  );
+  togglePassword.setAttribute("aria-pressed", String(isHidden));
+});
+
+// ログイン処理
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  message.classList.remove("success");
+  message.textContent = "";
+
+  if (!email || !password) {
+    message.textContent =
+      "メールアドレスとパスワードを入力してください。";
+    return;
+  }
+
+  if (password.length < 8) {
+    message.textContent =
+      "パスワードは8文字以上で入力してください。";
+    return;
+  }
+
+  const loginButton = loginForm.querySelector('button[type="submit"]');
+
+  if (loginButton) {
+    loginButton.disabled = true;
+  }
+
+  message.textContent = "ログインを確認しています。";
+
+  try {
+    const response = await fetch("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "include",
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      message.textContent =
+        data.message || "ログインに失敗しました。";
+      return;
+    }
+
+    message.textContent = "ログインしました。";
+    message.classList.add("success");
+
+    window.location.href = "home.html";
+  } catch (error) {
+    console.error("ログインエラー:", error);
+    message.textContent =
+      "サーバーに接続できません。サーバーの起動状態を確認してください。";
+  } finally {
+    if (loginButton) {
+      loginButton.disabled = false;
+    }
+  }
+});
+
+// 新規登録画面へ移動
+registerLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  window.location.href = "register.html";
+});
