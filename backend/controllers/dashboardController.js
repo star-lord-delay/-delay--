@@ -131,7 +131,7 @@ exports.getBusSchedule = async (req, res, next) => {
         const timetable = suigunData[trimStation];
         const futureTrains = timetable.filter(tTime => tTime >= currentTimeStr);
         const nextTrain = futureTrains.slice(0, 4);
-
+// 遅延計算 //
       for (const tTime of nextTrain) {
         const [tH, tM] = tTime.split(':').map(Number);
         const totalMins = (tH * 60) + tM + travelMins + delay;
