@@ -207,6 +207,78 @@ function renderUI(stationName, trainData, busData) {
     const alertBanner = document.getElementById('alertBanner');
     const alertText = document.getElementById('alert-Text');
     const headerTag = document.getElementById('header-Tag');
+    // 運転見合わせの判定
+const status = String(
+    trainData.status ||
+    trainData.trainStatus ||
+    trainData.message ||
+    ''
+);
+
+const isSuspended =
+    TEST_MODE_SUSPENDED ||
+    trainData.isCanceled === true ||
+    trainData.isSuspended === true ||
+    /運転見合わせ|運転停止|運休|運行停止/.test(status);
+
+    // 運転見合わせの場合は通常の通学プランを表示しない if (trainData.isCanceled === true) の部分をif (true)にすることで、運転見合わせのテストが可能です。
+    if (trainData.isCanceled === true) {
+        // 警告を表示
+        alertBanner.style.display = 'block';
+        alertBanner.style.backgroundColor = '#fef2f2';
+        alertBanner.style.color = '#dc2626';
+        alertText.textContent = '運転見合わせ中です。電車の運行情報を確認してください。';
+
+        // 推奨プランを運転見合わせ表示に変更
+        const trainTimeEl = document.getElementById('recTrainTime');
+        const statusLabel = document.getElementById('recStatusLabel');
+        const busTimeEl = document.getElementById('recBusTime');
+        const planBox = document.getElementById('planBox');
+        const alternativeBox = document.getElementById('alternativeRouteBox');
+        const candidateList = document.getElementById('candidateList');
+
+        if (statusLabel) {
+            statusLabel.textContent = '運転見合わせ';
+            statusLabel.style.color = '#dc2626';
+        }
+
+        if (trainTimeEl) {
+            trainTimeEl.textContent = '予測停止中';
+            trainTimeEl.style.fontSize = '20px';
+            trainTimeEl.style.color = '#dc2626';
+        }
+
+        if (busTimeEl) {
+            busTimeEl.textContent = '運行状況を確認中';
+            busTimeEl.style.fontSize = '16px';
+            busTimeEl.style.color = '#dc2626';
+            busTimeEl.style.whiteSpace = 'normal';
+        }
+
+        if (planBox) {
+            planBox.style.borderColor = '#dc2626';
+        }
+
+        // 代替交通手段の案内
+        if (alternativeBox) {
+            alternativeBox.style.display = 'block';
+            alternativeBox.textContent =
+                '電車が運転見合わせ中です。運転再開情報を確認し、利用可能な別の交通手段をご検討ください。';
+        }
+
+        // 通常の電車・バス候補を表示しない
+        if (candidateList) {
+            candidateList.innerHTML = `
+                <p style="text-align:center; padding:20px; color:#dc2626; font-weight:bold;">
+                    現在、通常の通学プランを計算できません。<br>
+                    運転再開情報を確認してください。
+                </p>
+            `;
+        }
+
+        // ここで終了し、通常の時刻表示処理に進まない
+        return;
+    }    
 
     //遅延バナー//
     if (trainData.isCanceled) {
