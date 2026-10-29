@@ -134,7 +134,8 @@ exports.getBusSchedule = async (req, res, next) => {
 // 遅延計算 //
       for (const tTime of nextTrain) {
         const [tH, tM] = tTime.split(':').map(Number);
-        const totalMins = (tH * 60) + tM + travelMins + delay;
+        // 電車の発車時刻 ＋ 乗車時間 ＋ 遅延分数 ＋ 徒歩5分 ＝ バスターミナル到着時刻
+        const totalMins = (tH * 60) + tM + travelMins + delay + 5;
         const aH = Math.floor(totalMins / 60) % 24;
         const aM = totalMins % 60;
         const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
@@ -175,7 +176,7 @@ exports.getBusSchedule = async (req, res, next) => {
               const tTime = train["odpt:departureTime"];
               const [tH, tM] = tTime.split(':').map(Number);
 
-              const totalMins = (tH * 60) + tM + travelMins + delay;
+              const totalMins = (tH * 60) + tM + travelMins + delay + 5;
               const aH = Math.floor(totalMins / 60) % 24;
               const aM = totalMins % 60;
               const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
@@ -315,7 +316,7 @@ exports.getSuigunStatus = async (req, res, next) => {
       statusMessage = `水郡線は${delayMinutes}分遅れています。`;
     }
     res.json({ 
-      success: true, 
+      success: true,
       delayMinutes: delayMinutes, 
       infoText: statusMessage,
       isCanceled: false,
