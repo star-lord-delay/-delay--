@@ -1,0 +1,247 @@
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    font-family: "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    color: #23364d;
+    background: #f1f6fc;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at top right, #dcecff 0, transparent 36%),
+        #f1f6fc;
+}
+
+.register-container {
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 5px 0 24px;
+    color: #174e8c;
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.brand-icon {
+    font-size: 30px;
+}
+
+.brand strong {
+    color: #1688d4;
+}
+
+.register-card {
+    padding: 32px;
+    background: #fff;
+    border: 1px solid #e1eaf5;
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(35, 78, 125, 0.10);
+}
+
+.heading {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.heading-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 18px;
+    background: #e7f2ff;
+    font-size: 30px;
+}
+
+.heading h1 {
+    margin: 0 0 10px;
+    color: #174e8c;
+    font-size: 27px;
+}
+
+.heading p {
+    margin: 0;
+    color: #708198;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #304760;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.form-group input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 13px;
+    border: 1px solid #d3deeb;
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: #23364d;
+    font-size: 15px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #2588dc;
+    box-shadow: 0 0 0 3px rgba(37, 136, 220, 0.13);
+}
+
+.form-group input::placeholder {
+    color: #a1afbf;
+}
+
+.form-group small {
+    display: block;
+    margin-top: 7px;
+    color: #7c8ca0;
+    font-size: 12px;
+}
+
+.password-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.password-wrapper input {
+    flex: 1;
+}
+
+.toggle-password {
+    flex-shrink: 0;
+    height: 42px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 7px;
+    background: #edf4fc;
+    color: #1769aa;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    background: #dcecff;
+}
+
+.message {
+    margin-bottom: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.message.error {
+    border: 1px solid #f3c5c5;
+    background: #fff0f0;
+    color: #b42318;
+}
+
+.message.success {
+    border: 1px solid #b7e4c7;
+    background: #edfff3;
+    color: #18733c;
+}
+
+.register-button {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 4px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1678c8, #1854a0);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.register-button:hover {
+    transform: translateY(-1px);
+    opacity: 0.94;
+}
+
+.register-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.login-link {
+    margin: 25px 0 0;
+    text-align: center;
+    color: #708198;
+    font-size: 13px;
+    line-height: 2;
+}
+
+.login-link a {
+    display: inline-block;
+    color: #1769aa;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.login-link a:hover {
+    text-decoration: underline;
+}
+
+footer {
+    padding: 20px 0 0;
+    color: #8796a9;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+footer p {
+    margin: 5px 0;
+}
+
+@media (max-width: 480px) {
+    .register-container {
+        padding: 20px 14px;
+    }
+
+    .register-card {
+        padding: 25px 19px;
+        border-radius: 16px;
+    }
+
+    .heading h1 {
+        font-size: 24px;
+    }
+
+    .brand {
+        font-size: 18px;
+    }
+}
