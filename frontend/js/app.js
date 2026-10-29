@@ -1,10 +1,3 @@
-// //遅延テスト 50//
-// const TEST_MODE_DELAY = 50;
-// //時刻テスト"07:30"//
-// const TEST_MODE_TIME = "07:30";
-
-// const API_BASE_URL = 'http://localhost:3000/api';
-
 //通知の許可をリクエスト//
 if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission();
@@ -24,6 +17,19 @@ const stationData = {
         "南酒出", "額田", "河合", "谷河原", "常陸太田"
     ]
 };
+
+// API更新 5分ごと
+let autoUpdateInterval = null;
+
+function startAutoUpdate(stationName) {
+    if (autoUpdateInterval) {
+        clearInterval(autoUpdateInterval);
+    }
+    autoUpdateInterval = setInterval(() => {
+        console.log(`[自動更新] ${stationName}駅の最新情報を取得します...`);
+        updateApp(stationName);
+    }, 5 * 60 * 1000); // 5分ごと
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const selectBox = document.getElementById('stationModalTrigger');
@@ -79,6 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 //初期表示更新//
     selectBox.textContent = `${userStation}駅▼`;
     updateApp(userStation);
+    startAutoUpdate(userStation);
 
 //モーダル表示//
     selectBox.addEventListener('click', () => {
@@ -117,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.error("サーバーへの登録に失敗しました", error);
         }
         updateApp(userStation);
+        startAutoUpdate(userStation);
     });
 });
 
