@@ -214,7 +214,7 @@ function renderUI(stationName, trainData, busData) {
         alertText.textContent = "現在、路線が運休または運転見合わせです";
     } else if (trainData.delayMinutes > 0){
         alertBanner.style.display = 'block';
-        alertText.textContent = `${trainData.delayMinutes}分遅延を反映済みです`;
+        alertText.textContent = `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`;
         if ("Notification" in window && Notification.permission === "granted") {
             new Notification("安心通学ナビ delay-0", {
                 body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
