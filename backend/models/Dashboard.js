@@ -55,18 +55,14 @@ const Dashboard = {
       ? "TIME_TO_SEC(?)" 
       : "TIME_TO_SEC(CURTIME())";
 
-    const timeParam = targetTimeStr 
-      ? `${targetTimeStr}:00` 
-      : null;
-
     const queryParams = targetTimeStr 
-      ? [timeParam, delaySeconds] 
-      : [delaySeconds];
+      ? [`${targetTimeStr}:00`] 
+      : [];
 
     const [rows] = await pool.query(
       `SELECT bus_survice, bus_time AS bus_departure_time
       FROM bus_tbl
-      WHERE TIME_TO_SEC(bus_time) >= ${timeQuery} + ?
+      WHERE TIME_TO_SEC(bus_time) >= ${timeQuery}
       ORDER BY bus_time ASC
       LIMIT 1`,
       queryParams
