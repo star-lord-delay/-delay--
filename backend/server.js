@@ -1,11 +1,45 @@
+const session = require('express-session');
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 require('./config/database');
 
 const app = express();
-app.use(cors());
+app.use(cors({
+    origin: true,
+    credentials: true
+}));
 app.use(express.json());
+app.use(session({
+    name: 'delay0.sid',
+    secret: process.env.SESSION_SECRET || 'delay-0-local-development-secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        maxAge: 1000 * 60 * 60 * 24
+    }
+}));
+app.use((req, res, next) => {
+    console.log(
+        'Session check:',
+        req.method,
+        req.path,
+        'session =',
+        !!req.session
+    );
+    next();
+});
+// セッション動作確認用（一時的なテスト）
+app.get('/test-session', (req, res) => {
+    res.json({
+        sessionExists: !!req.session,
+        sessionIDExists: !!req.sessionID
+    });
+});
+
 
 app.use('/api/train', require('./routes/trainRoutes'));
 app.use('/api/bus', require('./routes/busRoutes'));
