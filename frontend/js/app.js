@@ -18,6 +18,26 @@ const stationData = {
     ]
 };
 
+// エラーメッセージを表示する
+function showError(message) {
+    const errorBox = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorMessageText');
+
+    if (errorBox && errorText) {
+        errorText.textContent = message;
+        errorBox.hidden = false;
+    }
+}
+
+// エラーメッセージを非表示にする
+function clearError() {
+    const errorBox = document.getElementById('errorMessage');
+
+    if (errorBox) {
+        errorBox.hidden = true;
+    }
+}
+
 // API更新 5分ごと
 let autoUpdateInterval = null;
 
@@ -66,21 +86,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalStationList.appendChild(grid);
     }
 
-//前回登録した駅取得//
-    try {
-        const res = await fetch(`${API_BASE_URL}/user/station`);
-        if (res.ok) {
-            const data = await res.json();
-            let raw = data.stationName || data.station_name || data.station || "土浦";
-            if (typeof raw === 'object' && raw !== null) {
-                raw = raw.station_name || raw.station || "土浦";
-            }
-            userStation = typeof raw === 'string' ? raw : "土浦";
-            tempSelectedStation = userStation;
-        }
-    } catch (error) {
-        console.warn("サーバー未接続のため、デフォルト駅を使用します");
+// 前回登録した駅取得
+try {
+    const res = await fetch(`${API_BASE_URL}/user/station`);
+
+    // HTTPエラーを検知する
+    if (!res.ok) {
+        throw new Error(
+            `利用駅の取得に失敗しました（HTTP ${res.status}）`
+        );
     }
+
+    const data = await res.json();
+
+    let raw = data.stationName || data.station_name || data.station || "土浦";
+
+    if (typeof raw === 'object' && raw !== null) {
+        raw = raw.station_name || raw.station || "土浦";
+    }
+
+    userStation = typeof raw === 'string' ? raw : "土浦";
+    tempSelectedStation = userStation;
+
+    // 利用駅の取得に成功したら、以前のエラーを消す
+    clearError();
+
+} catch (error) {
+    console.error("利用駅の取得に失敗しました", error);
+
+    // 画面にエラーメッセージを表示する
+    showError(
+        "利用駅を取得できませんでした。" +
+        "サーバーまたはデータベースの接続状態を確認してください。"
+    );
+}
 
 //初期表示更新//
     selectBox.textContent = `${userStation}駅▼`;
@@ -205,8 +244,59 @@ async function updateApp(stationName) {
         const busData = await busRes.json();
         // データを表示
         renderUI(stationName, trainData, busData);
-    } catch (error) {
+        } catch (error) {
         console.error("データの取得または表示に失敗しました", error);
+
+        // エラーメッセージを画面に表示
+        showError(
+            "サーバーまたはデータベースに接続できない可能性があります。" +
+            "時間をおいて再度お試しください。"
+        );
+
+        // 推奨プランの表示をエラー状態にする
+        const trainTimeEl = document.getElementById('recTrainTime');
+        const busTimeEl = document.getElementById('recBusTime');
+        const statusLabel = document.getElementById('recStatusLabel');
+        const planBox = document.getElementById('planBox');
+        const alertBanner = document.getElementById('alertBanner');
+        const alternativeBox = document.getElementById('alternativeRouteBox');
+
+        if (trainTimeEl) {
+            trainTimeEl.textContent = '--:--';
+        }
+
+        if (busTimeEl) {
+            busTimeEl.textContent = '取得できません';
+            busTimeEl.style.fontSize = '16px';
+            busTimeEl.style.color = '#dc2626';
+        }
+
+        if (statusLabel) {
+            statusLabel.textContent = '取得失敗';
+            statusLabel.style.color = '#dc2626';
+        }
+
+        if (planBox) {
+            planBox.style.borderColor = '#dc2626';
+        }
+
+        if (alertBanner) {
+            alertBanner.style.display = 'none';
+        }
+
+        if (alternativeBox) {
+            alternativeBox.style.display = 'none';
+        }
+
+        // 候補リストにもエラーを表示
+        if (candidateList) {
+            candidateList.innerHTML = `
+                <p style="text-align:center; padding:20px; color:#dc2626;">
+                    通学情報を取得できませんでした。<br>
+                    サーバーやデータベースの接続状態を確認してください。
+                </p>
+            `;
+        }
     }
 }
 
