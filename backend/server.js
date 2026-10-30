@@ -44,7 +44,8 @@ app.get('/test-session', (req, res) => {
 app.use('/api/train', require('./routes/trainRoutes'));
 app.use('/api/bus', require('./routes/busRoutes'));
 app.use('/api/routes', require('./routes/routeRoutes'));
-// app.use('/api/auth', require('./routes/authRoutes')); ログイン
+// ログイン
+app.use('/api/auth', require('./routes/authRoutes')); 
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/user', require('./routes/userStationRoutes'));
