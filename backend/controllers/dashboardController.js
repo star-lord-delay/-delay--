@@ -5,12 +5,23 @@ const path = require('path');
 //水郡線時刻表js読み込み//
 let suigunData = {};
 try {
-  const suigunPath = path.join(__dirname, '../suigun_data/suigun_timetable.json');
+  const suigunPath = path.join(__dirname, '../time_data/suigun_timetable.json');
   if (fs.existsSync(suigunPath)) {
     suigunData = JSON.parse(fs.readFileSync(suigunPath, 'utf8'));
   }
 } catch (error) {
   console.error("水郡線時刻表の読み込みに失敗しました", error);
+}
+
+// 水戸線時刻表js読み込み //
+let mitoData = {};
+try {
+  const mitoPath = path.join(__dirname, '../time_data/mito_timetable.json');
+  if (fs.existsSync(mitoPath)) {
+    mitoData = JSON.parse(fs.readFileSync(mitoPath, 'utf8'));
+  }
+} catch (error) {
+  console.error("水戸線時刻表の読み込みに失敗しました", error);
 }
 
 const getUserId = () => Number(process.env.DEMO_USER_ID || 1);
@@ -88,7 +99,12 @@ exports.getBusSchedule = async (req, res, next) => {
       "玉川村": "Tamagawamura", "野上原": "Nogamihara", "山方宿": "Yamagatajuku",
       "中舟生": "Nakafunyu", "下小川": "Shimoogawa", "西金": "Saigane",
       "上小川": "Kamiogawa", "袋田": "Fukuroda", "常陸大子": "Hitachidaigo", "下野宮": "Shimonomiya",
-      "南酒出": "Minamisakaide", "額田": "Nukada", "河合": "Kawai", "谷川原": "Yagawara", "常陸太田": "Hitachiota"
+      "南酒出": "Minamisakaide", "額田": "Nukada", "河合": "Kawai", "谷川原": "Yagawara", "常陸太田": "Hitachiota",
+      // 水戸線 //
+      "宍戸": "Shishido", "笠間": "Kasama", "稲田": "Inada", "福原": "Fukuhara",
+      "羽黒": "Haguro", "岩瀬": "Iwase", "大和": "Yamato", "新治": "Niihari",
+      "下館": "Shimodate", "玉戸": "Tamado", "川島": "Kawashima", "東結城": "Higashiyuki",
+      "結城": "Yuki", "小田林": "Otabayashi", "小山": "Oyama"
     };
 
     //各駅から水戸駅までの時間//
@@ -105,7 +121,11 @@ exports.getBusSchedule = async (req, res, next) => {
       "常陸青柳": 5, "常陸津田": 8, "後台": 11, "下菅谷": 14, "中菅谷": 16, "上菅谷": 18,
       "常陸鴻巣": 23, "瓜連": 26, "静": 30, "常陸大宮": 34, "玉川村": 40, "野上原": 43,
       "山方宿": 47, "中舟生": 52, "下小川": 55, "西金": 60, "上小川": 65, "袋田": 70,
-      "常陸大子": 75, "下野宮": 82, "南酒出": 23, "額田": 26, "河合": 30, "谷川原": 33, "常陸太田": 38
+      "常陸大子": 75, "下野宮": 82, "南酒出": 23, "額田": 26, "河合": 30, "谷川原": 33, "常陸太田": 38,
+      // 水戸線
+      "宍戸": 20, "笠間": 25, "稲田": 30, "福原": 35, "羽黒": 40, "岩瀬": 45, 
+      "大和": 50, "新治": 55, "下館": 60, "玉戸": 65, "川島": 70, "東結城": 75,
+      "結城": 80, "小田林": 85, "小山": 90
     };
 
 
@@ -119,6 +139,9 @@ exports.getBusSchedule = async (req, res, next) => {
       "玉川村", "野上原", "山方宿", "中舟生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮",
       "南酒出", "額田", "河合", "谷川原", "常陸太田"
     ];
+    const mitoStations = [
+      "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"
+    ]
     const jobanInboundStations = [
       "勝田", "佐和", "東海", "大甕", "常陸多賀", "日立", "小木津", "十王", "高萩", "南中郷", "磯原", "大津港"
     ];
@@ -126,7 +149,8 @@ exports.getBusSchedule = async (req, res, next) => {
     let candidatesList = [];
 
     //水郡線が選択されている場合//
-    if (suigunStations.includes(trimStation)) {
+    if (suigunStations.includes(trimStation) || mitoStations.includes(trimStation)) {
+      const timetableData = suigunStations.includes(trimStation) ? suigunData : mitoData;
       if (suigunData[trimStation]) {
         const timetable = suigunData[trimStation];
         const futureTrains = timetable.filter(tTime => tTime >= currentTimeStr);
@@ -155,20 +179,36 @@ exports.getBusSchedule = async (req, res, next) => {
   else {
     const timeEndpoint = process.env.TRAIN__JOBAN_TIME_API_URL;
     const apiKey = process.env.TRAIN__JOBAN_TIME_API_KEY;
+    //　路線ID切り替え //
+    const railwayId = "JR-East.Joban";
     let direction = jobanInboundStations.includes(trimStation) ? "Inbound" : "Outbound";
 
     //現在時刻から電車を4本取得し、それぞれもバスを計算//
     if (timeEndpoint && apiKey && romajiStation) {
       try {
-        const trainCalendar = isHoliday ? 'odpt.Calendar:SaturdayHoliday' : 'odpt.Calendar:Weekday';
-        const targetUrl = `${timeEndpoint}?odpt:railway=odpt.Railway:JR-East.Joban&odpt:station=odpt.Station:JR-East.Joban.${romajiStation}&odpt:railDirection=odpt.RailDirection:${direction}&odpt:calendar=${trainCalendar}&acl:consumerKey=${apiKey}`;
+        // APIリクエストURLの作成 //
+        let targetUrl = `${timeEndpoint}?odpt:railway=odpt.Railway:${railwayId}&odpt:station=odpt.Station:${railwayId}.${romajiStation}&odpt:railDirection=odpt.RailDirection:${direction}&acl:consumerKey=${apiKey}`;
 
         const timeRes = await fetch(targetUrl);
+        let timeData = [];
         if (timeRes.ok) {
-          const timeData = await timeRes.json();
+          timeData = await timeRes.json();
           console.log("【JRからのデータ：常磐線時刻表】", JSON.stringify(timeData, null, 2));
-          if (timeData.length > 0) {
-            const timetable = timeData[0]["odpt:stationTimetableObject"];
+        } 
+        if (!timeData || timeData.length === 0) {
+          console.log("【JRからのデータ：常磐線時刻表】: 取得失敗");
+          const fallbackUrl = `${timeEndpoint}?odpt:railway=odpt.Railway:${railwayId}&odpt:station=odpt.Station:${railwayId}.${romajiStation}&acl:consumerKey=${apiKey}`;
+          const fbRes = await fetch(fallbackUrl);
+          if (fbRes.ok) {
+            timeData = await fbRes.json();
+          }
+        }
+
+          if (timeData && timeData.length > 0) {
+            const targetTimetableObj = timeData.find(d => 
+              d["odpt:calendar"] && d["odpt:calendar"].includes("Weekday")
+            ) || timeData[0];
+            const timetable = targetTimetableObj["odpt:stationTimetableObject"] || [];
             const futureTrains = timetable.filter(t => t["odpt:departureTime"] >= currentTimeStr);
             const nextTrain = futureTrains.slice(0, 4);
 
@@ -195,7 +235,6 @@ exports.getBusSchedule = async (req, res, next) => {
                 busTime: fBusTime
               });
             }
-          }
         }
       } catch (error) {
         console.error("運行情報APIの取得に失敗しました", error);
@@ -283,8 +322,8 @@ exports.getTrainStatus = async (req, res, next) => {
 
 //水郡線遅延情報//
 exports.getSuigunStatus = async (req, res, next) => {
-  const baseUrl = process.env.TRAIN__SUIGUN_TIME_API_URL;
-  const apiKey = process.env.TRAIN__SUIGUN_TIME_API_KEY;
+  const baseUrl = process.env.TRAIN__SUIGUN_DELAY_API_URL;
+  const apiKey = process.env.TRAIN__SUIGUN_DELAY_API_KEY;
   const testDelay = req.query.testDelay ? parseInt(req.query.testDelay, 10) : null;
 
   try {
@@ -330,5 +369,54 @@ exports.getSuigunStatus = async (req, res, next) => {
       isCanceled: false, 
       alertMessage: ""
     })
+  }
+}
+
+// 水戸線遅延情報 //
+exports.getMitoStatus = async (req, res, next) => {
+  // 遅延がテキスト形式のため水郡線と同じ処理を行う//
+  const baseUrl = process.env.TRAIN__SUIGUN_DELAY_API_URL;
+  const apiKey = process.env.TRAIN__JOBAN_DELAY_API_KEY;
+  const testDelay = req.query.testDelay ? parseInt(req.query.testDelay, 10) : null;
+
+  try {
+    let delayMinutes = 0;
+    let statusMessage = "平常運転です。";
+
+    if (baseUrl && apiKey) {
+      const targetUrl = `${baseUrl}?odpt:railway=odpt.Railway:JR-East.Mito&acl:consumerKey=${apiKey}`;
+      const response = await fetch(targetUrl);
+
+      if (response.ok) {
+        const infoData = await response.json();
+        console.log("【JRからのデータ：水戸線遅延】", JSON.stringify(infoData, null, 2));
+        if (infoData.length > 0 && infoData[0]["odpt:trainInformationText"]) {
+          const rawText = infoData[0]["odpt:trainInformationText"].ja;
+          const match = rawText.match(/(\d+)分遅れ/);
+          if (match) {
+            delayMinutes = parseInt(match[1], 10);
+          }
+        }
+      }
+    }
+    if (testDelay !== null) {
+      delayMinutes = testDelay;
+      statusMessage = `[テスト] 水戸線は${delayMinutes}分遅れています。`;
+    }  else if (delayMinutes > 0) {
+      statusMessage = `水戸線は${delayMinutes}分遅れています。`;
+    }
+    res.json({
+      success: true,
+      delayMinutes: delayMinutes,
+      infoText: statusMessage,
+      isCanceled: false,
+      alertMessage: ""
+    });
+  } catch (error) {
+    res.json({
+      success: true,
+      delayMinutes: testDelay !== null ? testDelay : 0,
+      infoText: "情報取得エラー",
+    });
   }
 }

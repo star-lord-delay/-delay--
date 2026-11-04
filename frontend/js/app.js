@@ -15,6 +15,9 @@ const stationData = {
     ],
     "水郡線（常陸太田方面）": [
         "南酒出", "額田", "河合", "谷河原", "常陸太田"
+    ],
+    "水戸線（笠間・下館方面）": [
+        "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"
     ]
 };
 
@@ -174,6 +177,7 @@ async function updateApp(stationName) {
     try {
         // 遅延情報取得//
         const isSuigun = stationData["水郡線（常陸大宮・大子方面）"].includes(stationName) || stationData["水郡線（常陸太田方面）"].includes(stationName);
+        const isMito = stationData["水戸線（笠間・下館方面）"]?.includes(stationName);
         let trainData = { delayMinutes: 0 };
 
         if (isSuigun) {
@@ -184,6 +188,13 @@ async function updateApp(stationName) {
             const suigunRes = await fetch(fetchUrl);
             if (!suigunRes.ok) throw new Error("水郡線遅延情報の取得に失敗しました");
             trainData = await suigunRes.json();
+        } else if (isMito) {
+            const fetchUrl = TEST_MODE_DELAY !== null
+                ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` 
+                : `${API_BASE_URL}/mito-status`;
+            const mitoRes = await fetch(fetchUrl);
+            if (!mitoRes.ok) throw new Error("水戸線遅延情報の取得に失敗しました");
+            trainData = await mitoRes.json();
         } else {
             const fetchUrl = TEST_MODE_DELAY !== null 
                 ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${TEST_MODE_DELAY}` 
