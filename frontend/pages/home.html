@@ -21,6 +21,15 @@
 <!--メインコンテンツ-->
         <main class="main__content">
 
+<!-- エラーメッセージ -->
+            <div id="errorMessage" class="error-message" role="alert" aria-live="assertive" hidden>
+                <p class="error-message__title">通学情報を取得できませんでした</p>
+                <p id="errorMessageText">
+                    サーバーまたはデータベースに接続できない可能性があります。
+                    時間をおいて再度お試しください。
+                </p>
+            </div>
+
 <!--駅登録-->
             <div class="station">
                 <label class="station__setting">利用駅を登録</label>

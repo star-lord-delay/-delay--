@@ -384,3 +384,30 @@ body{
     font-weight: bold;
     cursor: pointer;
 }
+
+/* エラーメッセージ */
+.error-message {
+    margin: 16px 0;
+    padding: 16px;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    background-color: #fef2f2;
+    color: #991b1b;
+    overflow-wrap: anywhere;
+}
+
+.error-message[hidden] {
+    display: none;
+}
+
+.error-message__title {
+    margin: 0 0 8px;
+    font-weight: bold;
+    font-size: 15px;
+}
+
+#errorMessageText {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+}

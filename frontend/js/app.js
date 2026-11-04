@@ -1,4 +1,4 @@
-//通知の許可をリクエスト//
+// 通知の許可をリクエスト
 if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission();
 }
@@ -14,12 +14,32 @@ const stationData = {
         "常陸青柳", "常陸津田", "後台", "下菅谷", "中菅谷", "上菅谷", "常陸鴻巣", "瓜連", "静", "常陸大宮", "玉川村", "野上原", "山方宿", "中舟生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮"
     ],
     "水郡線（常陸太田方面）": [
-        "南酒出", "額田", "河合", "谷河原", "常陸太田"
+        "南酒出", "額田", "河合", "谷川原", "常陸太田"
     ],
     "水戸線（笠間・下館方面）": [
         "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"
     ]
 };
+
+// エラーメッセージを表示する
+function showError(message) {
+    const errorBox = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorMessageText');
+
+    if (errorBox && errorText) {
+        errorText.textContent = message;
+        errorBox.hidden = false;
+    }
+}
+
+// エラーメッセージを非表示にする
+function clearError() {
+    const errorBox = document.getElementById('errorMessage');
+
+    if (errorBox) {
+        errorBox.hidden = true;
+    }
+}
 
 // API更新 5分ごと
 let autoUpdateInterval = null;
@@ -31,7 +51,7 @@ function startAutoUpdate(stationName) {
     autoUpdateInterval = setInterval(() => {
         console.log(`[自動更新] ${stationName}駅の最新情報を取得します...`);
         updateApp(stationName);
-    }, 5 * 60 * 1000); // 5分ごと
+    }, 5 * 60 * 1000); // 5分ごと（構文エラー修正済み）
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -41,10 +61,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modalStationList = document.getElementById('modalStationList');
     const setBtn = document.getElementById('stationSetBtn');
 
-    let userStation = "土浦"; // デフォルトの駅を設定//
+    let userStation = "土浦"; // デフォルトの駅を設定
     let tempSelectedStation = "土浦";
 
-//駅ボタンを生成//
+    // 駅ボタンを生成
     for (const lineName in stationData) {
         const title = document.createElement('div');
         title.className = 'line-title';
@@ -69,28 +89,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalStationList.appendChild(grid);
     }
 
-//前回登録した駅取得//
+    // 前回登録した駅取得
     try {
         const res = await fetch(`${API_BASE_URL}/user/station`);
-        if (res.ok) {
-            const data = await res.json();
-            let raw = data.stationName || data.station_name || data.station || "土浦";
-            if (typeof raw === 'object' && raw !== null) {
-                raw = raw.station_name || raw.station || "土浦";
-            }
-            userStation = typeof raw === 'string' ? raw : "土浦";
-            tempSelectedStation = userStation;
+
+        // HTTPエラーを検知する
+        if (!res.ok) {
+            throw new Error(`利用駅の取得に失敗しました（HTTP ${res.status}）`);
         }
+
+        const data = await res.json();
+        let raw = data.stationName || data.station_name || data.station || "土浦";
+
+        if (typeof raw === 'object' && raw !== null) {
+            raw = raw.station_name || raw.station || "土浦";
+        }
+
+        userStation = typeof raw === 'string' ? raw : "土浦";
+        tempSelectedStation = userStation;
+
+        // 利用駅の取得に成功したら、以前のエラーを消す
+        clearError();
+
     } catch (error) {
-        console.warn("サーバー未接続のため、デフォルト駅を使用します");
+        console.error("利用駅の取得に失敗しました", error);
+        showError("利用駅を取得できませんでした。サーバーまたはデータベースの接続状態を確認してください。");
     }
 
-//初期表示更新//
+    // 初期表示更新
     selectBox.textContent = `${userStation}駅▼`;
     updateApp(userStation);
     startAutoUpdate(userStation);
 
-//モーダル表示//
+    // モーダル表示
     selectBox.addEventListener('click', () => {
         modal.style.display = 'flex';
         document.querySelectorAll('.station-btn').forEach(btn => {
@@ -103,18 +134,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         tempSelectedStation = userStation;
     });
 
-//モーダル閉じる//
+    // モーダル閉じる
     closeBtn.addEventListener('click', () => {
         modal.style.display = 'none';
     });
 
-//駅設定確定//
+    // 駅設定確定
     setBtn.addEventListener('click', async () => {
         userStation = tempSelectedStation;
         selectBox.textContent = `${userStation}駅▼`;
         modal.style.display = 'none';
         
-//サーバーに登録//
+        // サーバーに登録
         try {
             await fetch(`${API_BASE_URL}/user/station`, {
                 method: 'POST',
@@ -131,7 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 });
 
-//データ取得・表示更新//
+// データ取得・表示更新
 async function updateApp(stationName) {
     document.getElementById('userStationName').textContent = `利用駅・${stationName}駅`;
     document.getElementById('recStationName').textContent = `${stationName}駅発`;
@@ -143,16 +174,16 @@ async function updateApp(stationName) {
         candidateList.innerHTML = `<p class="candidate__loading" style="text-align:center; padding: 20px; color: #666;">最新のダイヤと遅延情報を計算中</p>`;
     }
 
-//9時10分以降スクールバス処理を止める//
+    // 9時10分以降スクールバス処理を止める
     let currentHour, currentMinute;
 
     if (TEST_MODE_TIME !== null) {
-        // テストモードの時刻を使用する場合//
+        // テストモードの時刻を使用する場合
         const timeParts = TEST_MODE_TIME.split(':');
         currentHour = parseInt(timeParts[0], 10);
         currentMinute = parseInt(timeParts[1], 10);
     } else {
-        //本番モードの現在時刻を使用する場合//
+        // 本番モードの現在時刻を使用する場合
         const now = new Date();
         currentHour = now.getHours();
         currentMinute = now.getMinutes();
@@ -175,7 +206,7 @@ async function updateApp(stationName) {
     }
 
     try {
-        // 遅延情報取得//
+        // 遅延情報取得
         const isSuigun = stationData["水郡線（常陸大宮・大子方面）"].includes(stationName) || stationData["水郡線（常陸太田方面）"].includes(stationName);
         const isMito = stationData["水戸線（笠間・下館方面）"]?.includes(stationName);
         let trainData = { delayMinutes: 0 };
@@ -184,7 +215,6 @@ async function updateApp(stationName) {
             const fetchUrl = TEST_MODE_DELAY !== null 
                 ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` 
                 : `${API_BASE_URL}/suigun-status`;
-
             const suigunRes = await fetch(fetchUrl);
             if (!suigunRes.ok) throw new Error("水郡線遅延情報の取得に失敗しました");
             trainData = await suigunRes.json();
@@ -199,13 +229,12 @@ async function updateApp(stationName) {
             const fetchUrl = TEST_MODE_DELAY !== null 
                 ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${TEST_MODE_DELAY}` 
                 : `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}`;
-
             const trainRes = await fetch(fetchUrl);
             if (!trainRes.ok) throw new Error("常磐線の遅延情報の取得に失敗しました");
             trainData = await trainRes.json();
         }
 
-//DBからバス時刻取得//
+        // DBからバス時刻取得
         let busApiUrl = `${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`;
         if (TEST_MODE_TIME !== null) {
             busApiUrl += `&testTime=${TEST_MODE_TIME}`;
@@ -214,41 +243,63 @@ async function updateApp(stationName) {
         const busRes = await fetch(busApiUrl);
         if (!busRes.ok) throw new Error("バス時刻の取得に失敗しました");
         const busData = await busRes.json();
+        
         // データを表示
         renderUI(stationName, trainData, busData);
+
     } catch (error) {
         console.error("データの取得または表示に失敗しました", error);
+        showError("サーバーまたはデータベースに接続できない可能性があります。時間をおいて再度お試しください。");
+
+        // 推奨プランの表示をエラー状態にする
+        const trainTimeEl = document.getElementById('recTrainTime');
+        const busTimeEl = document.getElementById('recBusTime');
+        const statusLabel = document.getElementById('recStatusLabel');
+        const planBox = document.getElementById('planBox');
+        const alertBanner = document.getElementById('alertBanner');
+        const alternativeBox = document.getElementById('alternativeRouteBox');
+
+        if (trainTimeEl) trainTimeEl.textContent = '--:--';
+        if (busTimeEl) {
+            busTimeEl.textContent = '取得できません';
+            busTimeEl.style.fontSize = '16px';
+            busTimeEl.style.color = '#dc2626';
+        }
+        if (statusLabel) {
+            statusLabel.textContent = '取得失敗';
+            statusLabel.style.color = '#dc2626';
+        }
+        if (planBox) planBox.style.borderColor = '#dc2626';
+        if (alertBanner) alertBanner.style.display = 'none';
+        if (alternativeBox) alternativeBox.style.display = 'none';
+
+        if (candidateList) {
+            candidateList.innerHTML = `
+                <p style="text-align:center; padding:20px; color:#dc2626;">
+                    通学情報を取得できませんでした。<br>
+                    サーバーやデータベースの接続状態を確認してください。
+                </p>
+            `;
+        }
     }
 }
 
-//画面描画//
+// 画面描画
 function renderUI(stationName, trainData, busData) {
     const alertBanner = document.getElementById('alertBanner');
     const alertText = document.getElementById('alert-Text');
     const headerTag = document.getElementById('header-Tag');
+    
     // 運転見合わせの判定
-const status = String(
-    trainData.status ||
-    trainData.trainStatus ||
-    trainData.message ||
-    ''
-);
+    const status = String(trainData.status || trainData.trainStatus || trainData.message || '');
+    const isSuspended = TEST_MODE_SUSPENDED || trainData.isCanceled === true || trainData.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(status);
 
-const isSuspended =
-    TEST_MODE_SUSPENDED ||
-    trainData.isCanceled === true ||
-    trainData.isSuspended === true ||
-    /運転見合わせ|運転停止|運休|運行停止/.test(status);
-
-    // 運転見合わせの場合は通常の通学プランを表示しない if (trainData.isCanceled === true) の部分をif (true)にすることで、運転見合わせのテストが可能です。
     if (trainData.isCanceled === true) {
-        // 警告を表示
         alertBanner.style.display = 'block';
         alertBanner.style.backgroundColor = '#fef2f2';
         alertBanner.style.color = '#dc2626';
         alertText.textContent = '運転見合わせ中です。電車の運行情報を確認してください。';
 
-        // 推奨プランを運転見合わせ表示に変更
         const trainTimeEl = document.getElementById('recTrainTime');
         const statusLabel = document.getElementById('recStatusLabel');
         const busTimeEl = document.getElementById('recBusTime');
@@ -260,46 +311,33 @@ const isSuspended =
             statusLabel.textContent = '運転見合わせ';
             statusLabel.style.color = '#dc2626';
         }
-
         if (trainTimeEl) {
             trainTimeEl.textContent = '予測停止中';
             trainTimeEl.style.fontSize = '20px';
             trainTimeEl.style.color = '#dc2626';
         }
-
         if (busTimeEl) {
             busTimeEl.textContent = '運行状況を確認中';
             busTimeEl.style.fontSize = '16px';
             busTimeEl.style.color = '#dc2626';
             busTimeEl.style.whiteSpace = 'normal';
         }
-
-        if (planBox) {
-            planBox.style.borderColor = '#dc2626';
-        }
-
-        // 代替交通手段の案内
+        if (planBox) planBox.style.borderColor = '#dc2626';
         if (alternativeBox) {
             alternativeBox.style.display = 'block';
-            alternativeBox.textContent =
-                '電車が運転見合わせ中です。運転再開情報を確認し、利用可能な別の交通手段をご検討ください。';
+            alternativeBox.textContent = '電車が運転見合わせ中です。運転再開情報を確認し、利用可能な別の交通手段をご検討ください。';
         }
-
-        // 通常の電車・バス候補を表示しない
         if (candidateList) {
             candidateList.innerHTML = `
                 <p style="text-align:center; padding:20px; color:#dc2626; font-weight:bold;">
-                    現在、通常の通学プランを計算できません。<br>
-                    運転再開情報を確認してください。
+                    現在、通常の通学プランを計算できません。<br>運転再開情報を確認してください。
                 </p>
             `;
         }
-
-        // ここで終了し、通常の時刻表示処理に進まない
         return;
     }    
 
-    //遅延バナー//
+    // 遅延バナー
     if (trainData.isCanceled) {
         alertBanner.style.display = 'block';
         alertText.textContent = "現在、路線が運休または運転見合わせです";
@@ -309,7 +347,7 @@ const isSuspended =
         if ("Notification" in window && Notification.permission === "granted") {
             new Notification("安心通学ナビ delay-0", {
                 body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
-            })
+            });
         }
     } else if (trainData.alertMessage) {
         alertBanner.style.display = 'block';
@@ -319,7 +357,7 @@ const isSuspended =
         headerTag.textContent = "安心通学ナビ delay-0";
     }
 
-    //時刻の反映//
+    // 時刻の反映
     const trainTimeEl = document.getElementById('recTrainTime');
     if (trainTimeEl) trainTimeEl.textContent = busData.recommendTrain || "--:--";
     const statusLabel = document.getElementById('recStatusLabel');
@@ -343,7 +381,6 @@ const isSuspended =
             busTimeEl.style.color = "";
             if (planBox) planBox.style.borderColor = "#10b981";
             if (alternativeBox) alternativeBox.style.display = 'none';
-        
         } else {
             busTimeEl.textContent = "--:--発";
             busTimeEl.style.fontSize = "32px";
@@ -352,7 +389,8 @@ const isSuspended =
             if (alternativeBox) alternativeBox.style.display = 'none';
         }
     }
-    //候補リスト//
+
+    // 候補リスト
     const candidateList = document.getElementById('candidateList');
     if (candidateList) {
         candidateList.innerHTML = busData.candidates.map(c => {
@@ -372,12 +410,12 @@ const isSuspended =
                 <div style="font-weight: bold; font-size: 16px; margin-bottom: 8px;">
                     <span style="color: #4169e1; margin-right: 4px;"></span>${c.trainTime}発
                     <span style="font-size: 12px; color: #666; font-weight: normal; margin-left: 4px;">${stationName}駅</span>
-                    </div>
-                    <div style="font-size: 13px; color: #666;">
-                        水戸着 ${c.arriveTime} <span style="margin: 0 8px;">→</span>
-                        <span style="color: ${textColor}; font-weight: bold;">${displayBusTime}</span>
-                    </div>
                 </div>
+                <div style="font-size: 13px; color: #666;">
+                    水戸着 ${c.arriveTime} <span style="margin: 0 8px;">→</span>
+                    <span style="color: ${textColor}; font-weight: bold;">${displayBusTime}</span>
+                </div>
+            </div>
             `;
         }).join('');
     }
