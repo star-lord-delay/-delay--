@@ -151,8 +151,8 @@ exports.getBusSchedule = async (req, res, next) => {
     //水郡線が選択されている場合//
     if (suigunStations.includes(trimStation) || mitoStations.includes(trimStation)) {
       const timetableData = suigunStations.includes(trimStation) ? suigunData : mitoData;
-      if (suigunData[trimStation]) {
-        const timetable = suigunData[trimStation];
+      if (timetableData[trimStation]) {
+        const timetable = timetableData[trimStation];
         const futureTrains = timetable.filter(tTime => tTime >= currentTimeStr);
         const nextTrain = futureTrains.slice(0, 4);
 // 遅延計算 //

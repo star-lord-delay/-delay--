@@ -14,7 +14,7 @@ const stationData = {
         "常陸青柳", "常陸津田", "後台", "下菅谷", "中菅谷", "上菅谷", "常陸鴻巣", "瓜連", "静", "常陸大宮", "玉川村", "野上原", "山方宿", "中舟生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮"
     ],
     "水郡線（常陸太田方面）": [
-        "南酒出", "額田", "河合", "谷川原", "常陸太田"
+        "南酒出", "額田", "河合", "谷河原", "常陸太田"
     ],
     "水戸線（笠間・下館方面）": [
         "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"
@@ -204,6 +204,8 @@ async function updateApp(stationName) {
         }
         return;
     }
+    // 失敗したAPIを判別 //
+    let failedApi = 'train';
 
     try {
         // 遅延情報取得
@@ -235,6 +237,7 @@ async function updateApp(stationName) {
         }
 
         // DBからバス時刻取得
+        failedApi = 'bus';
         let busApiUrl = `${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(stationName)}&delay=${trainData.delayMinutes || 0}`;
         if (TEST_MODE_TIME !== null) {
             busApiUrl += `&testTime=${TEST_MODE_TIME}`;
@@ -258,6 +261,28 @@ async function updateApp(stationName) {
         const planBox = document.getElementById('planBox');
         const alertBanner = document.getElementById('alertBanner');
         const alternativeBox = document.getElementById('alternativeRouteBox');
+        // エラーの種類を判別
+    let errorMessage = '';
+
+
+    if (failedApi === 'train') {
+        errorMessage = '電車の運行情報を取得できません。';
+    } else {
+        errorMessage = 'スクールバスの時刻表を取得できません。';
+    }
+        // 遅延情報取得失敗を表示
+        if (alertBanner) {
+            alertBanner.style.display = 'block';
+            alertBanner.style.backgroundColor = '#fef2f2';
+            alertBanner.style.color = '#dc2626';
+        }
+
+
+        if (alertText) {
+            alertText.textContent =
+    errorMessage + ' 時間をおいて再度お試しください。';
+        }
+
 
         if (trainTimeEl) trainTimeEl.textContent = '--:--';
         if (busTimeEl) {
@@ -294,6 +319,7 @@ function renderUI(stationName, trainData, busData) {
     const status = String(trainData.status || trainData.trainStatus || trainData.message || '');
     const isSuspended = TEST_MODE_SUSPENDED || trainData.isCanceled === true || trainData.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(status);
 
+    // 運転見合わせの場合は通常の通学プランを表示しない if (trainData.isCanceled === true) の部分をif (true)にすることで、運転見合わせのテストが可能です。
     if (trainData.isCanceled === true) {
         alertBanner.style.display = 'block';
         alertBanner.style.backgroundColor = '#fef2f2';
