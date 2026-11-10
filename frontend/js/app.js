@@ -252,7 +252,7 @@ async function updateApp(stationName) {
 
     } catch (error) {
         console.error("データの取得または表示に失敗しました", error);
-        showError("サーバーまたはデータベースに接続できない可能性があります。時間をおいて再度お試しください。");
+        showError("時間をおいて再度お試しください。");
 
         // 推奨プランの表示をエラー状態にする
         const trainTimeEl = document.getElementById('recTrainTime');
@@ -301,7 +301,7 @@ async function updateApp(stationName) {
         if (candidateList) {
             candidateList.innerHTML = `
                 <p style="text-align:center; padding:20px; color:#dc2626;">
-                    通学情報を取得できませんでした。<br>
+                    遅延情報を取得できませんでした。<br>
                     サーバーやデータベースの接続状態を確認してください。
                 </p>
             `;
