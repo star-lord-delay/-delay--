@@ -324,7 +324,7 @@ function renderUI(stationName, trainData, busData) {
         alertBanner.style.display = 'block';
         alertBanner.style.backgroundColor = '#fef2f2';
         alertBanner.style.color = '#dc2626';
-        alertText.textContent = '運転見合わせ中です。電車の運行情報を確認してください。';
+        alertText.textContent = '運転見合わせ中です。運転再開情報を確認してください。';
 
         const trainTimeEl = document.getElementById('recTrainTime');
         const statusLabel = document.getElementById('recStatusLabel');
