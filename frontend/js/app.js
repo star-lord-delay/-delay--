@@ -372,23 +372,24 @@ function renderUI(stationName, trainData, busData) {
     } else if (trainData.delayMinutes > 0){
         alertBanner.style.display = 'block';
         alertText.textContent = `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`;
-        if (trainData.delayMinutes !== lastNotifiedDelay) {
+        // ブラウザ更新しても前回の通知時間を取り出す
+        const savedDelay = parseInt(sessionStorage.getItem('lastNotifiedDelay') || '0', 10);
+        // 前回の通知と通知時間が違う場合通知を出す
+        if (trainData.delayMinutes !== savedDelay) {
             if ("Notification" in window && Notification.permission === "granted") {
                 new Notification("安心通学ナビ delay-0", {
                     body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
                 });
             }
-            lastNotifiedDelay = trainData.delayMinutes; // 通知した時間を記憶
+            sessionStorage.setItem('lastNotifiedDelay', trainData.delayMinutes); // 通知した時間を記憶
         }
-        if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("安心通学ナビ delay-0", {
-                body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
-            });
-        }
+    } else if (trainData.alertMessage) {
+        alertBanner.style.display = 'block';
+        alertText.textContent = trainData.alertMessage;
     } else {
         alertBanner.style.display = 'none';
         headerTag.textContent = "安心通学ナビ delay-0";
-        lastNotifiedDelay = 0; // 遅延が解消された場合、通知済みの遅延時間をリセット
+        sessionStorage.setItem('lastNotifiedDelay', '0'); // 遅延がない場合は通知時間をリセット
     }
 
     // 時刻の反映
