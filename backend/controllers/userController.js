@@ -47,3 +47,37 @@ exports.getCommuterPasses = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+
+// 管理者：学生一覧取得
+exports.getStudents = async (req, res) => {
+  try {
+    // セッション確認用
+console.log('学生一覧APIのセッション:', req.session);
+console.log('ログインユーザー:', req.session.user);
+console.log('学生一覧APIのセッションID:', req.sessionID);
+    // 管理者かどうか確認
+    if (!req.session.user || Number(req.session.user.role_id) !== 2) {
+      return res.status(403).json({
+        success: false,
+        message: '管理者のみ利用できます。'
+      });
+    }
+
+    // 学生一覧を取得
+    const students = await User.findAllStudents();
+
+    return res.json({
+      success: true,
+      data: students
+    });
+
+  } catch (error) {
+    console.error('学生一覧取得エラー:', error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: '学生一覧の取得に失敗しました。'
+    });
+  }
+};

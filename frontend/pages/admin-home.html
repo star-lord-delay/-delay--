@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理者ホーム | 安心通学ナビ</title>
+</head>
+<body>
+
+    <h1>安心通学ナビ 管理者画面</h1>
+
+    <p>管理者としてログインしました。</p>
+
+    <h2>学生一覧</h2>
+
+    <button id="loadStudentsButton">学生一覧を表示</button>
+
+    <p id="message"></p>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ユーザーID</th>
+                <th>学生名</th>
+                <th>メールアドレス</th>
+            </tr>
+        </thead>
+
+        <tbody id="studentList">
+            <tr>
+                <td colspan="3">学生一覧を表示してください。</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <br>
+
+    <button id="logoutButton">ログアウト</button>
+
+    <script>
+        const loadStudentsButton =
+            document.getElementById("loadStudentsButton");
+
+        const studentList =
+            document.getElementById("studentList");
+
+        const message =
+            document.getElementById("message");
+
+        // 学生一覧を取得
+        loadStudentsButton.addEventListener("click", async () => {
+            try {
+                message.textContent = "学生一覧を取得しています...";
+
+                const response = await fetch(
+                    "http://localhost:3000/api/users/admin/students",
+                    {
+                        method: "GET",
+                        credentials: "include"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    message.textContent =
+                        data.message || "学生一覧の取得に失敗しました。";
+                    return;
+                }
+
+                studentList.innerHTML = "";
+
+                if (data.data.length === 0) {
+                    studentList.innerHTML = `
+                        <tr>
+                            <td colspan="3">学生が登録されていません。</td>
+                        </tr>
+                    `;
+
+                    message.textContent = "学生一覧を取得しました。";
+                    return;
+                }
+
+                data.data.forEach(student => {
+                    const row = document.createElement("tr");
+
+                    const userIdCell = document.createElement("td");
+                    userIdCell.textContent = student.user_id;
+
+                    const nameCell = document.createElement("td");
+                    nameCell.textContent = student.user_name;
+
+                    const emailCell = document.createElement("td");
+                    emailCell.textContent = student.email;
+
+                    row.appendChild(userIdCell);
+                    row.appendChild(nameCell);
+                    row.appendChild(emailCell);
+
+                    studentList.appendChild(row);
+                });
+
+                message.textContent =
+                    "学生一覧を取得しました。";
+
+            } catch (error) {
+                console.error("学生一覧取得エラー:", error);
+
+                message.textContent =
+                    "サーバーに接続できません。";
+            }
+        });
+
+        // ログアウト
+        document.getElementById("logoutButton")
+            .addEventListener("click", async () => {
+                try {
+                    const response = await fetch(
+                        "http://localhost:3000/api/auth/logout",
+                        {
+                            method: "POST",
+                            credentials: "include"
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        window.location.href = "login.html";
+                    } else {
+                        alert(
+                            data.message || "ログアウトに失敗しました。"
+                        );
+                    }
+
+                } catch (error) {
+                    alert("サーバーに接続できません。");
+                }
+            });
+    </script>
+
+</body>
+</html>

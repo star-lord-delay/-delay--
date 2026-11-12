@@ -67,14 +67,27 @@ loginForm.addEventListener("submit", async (event) => {
       return;
     }
 
-    message.textContent = "ログインしました。";
-    message.classList.add("success");
+  message.textContent = "ログインしました。";
+message.classList.add("success");
 
-    window.location.href = "home.html";
+// ログインしたユーザーの権限によって画面を分ける
+if (data.user.role_id === 1) {
+  // 学生
+  window.location.href = "home.html";
+
+} else if (data.user.role_id === 2) {
+  // 管理者
+  window.location.href = "admin-home.html";
+
+} else {
+  // 権限が確認できない場合
+  message.classList.remove("success");
+  message.textContent = "ユーザーの権限を確認できませんでした。";
+}
   } catch (error) {
     console.error("ログインエラー:", error);
     message.textContent =
-      "サーバーに接続できません。サーバーの起動状態を確認してください。";
+      "接続できません。ネットワークの状態を確認してください。";
   } finally {
     if (loginButton) {
       loginButton.disabled = false;

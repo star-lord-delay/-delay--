@@ -139,6 +139,9 @@ exports.login = async (req, res) => {
         role_id: user.role_id,
         role_name: user.role_name
       };
+      
+      console.log('ログイン時に保存するユーザー:', req.session.user);
+      console.log('ログイン時のセッションID:', req.sessionID);
 
       req.session.save((saveError) => {
         if (saveError) {
