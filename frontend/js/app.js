@@ -319,8 +319,8 @@ function renderUI(stationName, trainData, busData) {
     const status = String(trainData.status || trainData.trainStatus || trainData.message || '');
     const isSuspended = TEST_MODE_SUSPENDED || trainData.isCanceled === true || trainData.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(status);
 
-    // 運転見合わせの場合は通常の通学プランを表示しない if (trainData.isCanceled === true) の部分をif (true)にすることで、運転見合わせのテストが可能です。
-    if (trainData.isCanceled === true)  {
+    // 運転見合わせの場合は通常の通学プランを表示しない
+    if (isSuspended)  {
         alertBanner.style.display = 'block';
         alertBanner.style.backgroundColor = '#fef2f2';
         alertBanner.style.color = '#dc2626';
