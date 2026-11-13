@@ -1,5 +1,3 @@
-let lastNotifiedDelay = 0; // 前回通知した遅延時間を記憶する変数
-
 // 通知の許可をリクエスト
 if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission();
@@ -115,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     } catch (error) {
         console.error("利用駅の取得に失敗しました", error);
-        showError("利用駅を取得できませんでした。サーバーまたはデータベースの接続状態を確認してください。");
+        showError("システムの一時的なエラーにより、利用駅を取得できませんでした。時間をおいて再度お試しください。");
     }
 
     // 初期表示更新
@@ -303,8 +301,8 @@ async function updateApp(stationName) {
         if (candidateList) {
             candidateList.innerHTML = `
                 <p style="text-align:center; padding:20px; color:#dc2626;">
-                    遅延情報を取得できませんでした。<br>
-                    サーバーやデータベースの接続状態を確認してください。
+                    システムの一時的なエラーにより、情報を取得できませんでした。<br>
+                    お手数ですが、時間をおいて再度お試しください。
                 </p>
             `;
         }
@@ -322,7 +320,7 @@ function renderUI(stationName, trainData, busData) {
     const isSuspended = TEST_MODE_SUSPENDED || trainData.isCanceled === true || trainData.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(status);
 
     // 運転見合わせの場合は通常の通学プランを表示しない if (trainData.isCanceled === true) の部分をif (true)にすることで、運転見合わせのテストが可能です。
-    if (trainData.isCanceled === true) {
+    if (trainData.isCanceled === true)  {
         alertBanner.style.display = 'block';
         alertBanner.style.backgroundColor = '#fef2f2';
         alertBanner.style.color = '#dc2626';
