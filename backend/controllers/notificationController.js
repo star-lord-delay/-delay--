@@ -1,24 +1,77 @@
+
 // 通知一覧・既読処理
 const NotificationStatus = require('../models/NotificationStatus');
 
+// ログイン中のユーザーIDを取得
+function getLoginUserId(req) {
+  return req.session?.user?.user_id;
+}
+
+// 通知一覧を取得
 exports.getNotifications = async (req, res) => {
   try {
-    const userId = req.query.userId || 1;
-    res.json({ success: true, data: await NotificationStatus.getUserNotifications(userId) });
+    const userId = getLoginUserId(req);
+
+    // ログインしていない場合
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしてください。'
+      });
+    }
+
+    const notifications =
+      await NotificationStatus.getUserNotifications(userId);
+
+    res.json({
+      success: true,
+      data: notifications
+    });
+
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('通知一覧取得エラー:', error);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
 
+// 通知を既読にする
 exports.markAsRead = async (req, res) => {
   try {
-    const { userId } = req.body;
+    const userId = getLoginUserId(req);
+    const notificationId = req.params.notificationId;
+
+    // ログインしていない場合
     if (!userId) {
-      return res.status(400).json({ success: false, message: 'userId は必須です。' });
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしてください。'
+      });
     }
-    await NotificationStatus.markAsRead(userId, req.params.notificationId);
-    res.json({ success: true, message: '既読に更新しました。' });
+
+    if (!notificationId || !Number.isInteger(Number(notificationId))) {
+      return res.status(400).json({
+        success: false,
+        message: '正しい通知IDを指定してください。'
+      });
+    }
+
+    await NotificationStatus.markAsRead(userId, notificationId);
+
+    res.json({
+      success: true,
+      message: '既読に更新しました。'
+    });
+
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('通知既読処理エラー:', error);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
   }
 };
