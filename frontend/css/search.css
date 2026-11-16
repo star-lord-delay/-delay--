@@ -107,7 +107,11 @@
 }
 
 .route-color.suigun {
-    background-color: #ff8c00;
+    background-color: #ffff00;
+}
+
+.route-color.mito {
+    background-color: #ff4500;
 }
 
 .route-info {
