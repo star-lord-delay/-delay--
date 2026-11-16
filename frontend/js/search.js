@@ -1,8 +1,24 @@
 const routeDefinitions = [
-    { id: 'joban-south', name: '常磐線（取手・土浦方面）', type: 'joban', repStation: '土浦' },
-    { id: 'joban-north', name: '常磐線（勝田・日立方面）', type: 'joban', repStation: '日立' },
-    { id: 'suigun-main', name: '水郡線（常陸大宮・大子方面）', type: 'suigun', repStation: '常陸大宮' },
-    { id: 'suigun-branch', name: '水郡線（常陸太田方面）', type: 'suigun', repStation: '常陸太田' }
+    {
+        id: 'joban-south', name: '常磐線（取手・土浦方面）', type: 'joban', repStation: '土浦',
+        stations: ["赤塚", "内原", "友部", "羽鳥", "石岡", "高浜", "神立", "土浦", "荒川沖", "ひたち野うしく", "牛久", "龍ケ崎", "藤代", "取手"]
+    },
+    { 
+        id: 'joban-north', name: '常磐線（勝田・日立方面）', type: 'joban', repStation: '日立',
+        stations: ["勝田", "佐和", "東海", "大甕", "常陸多賀", "日立", "小木津", "十王駅", "高萩", "南中郷", "磯原", "大津港"]
+    },
+    { 
+        id: 'suigun-main', name: '水郡線（常陸大宮・大子方面）', type: 'suigun', repStation: '常陸大宮',
+        stations: ["常陸青柳", "常陸津田", "後台", "下菅谷", "中菅谷", "上菅谷", "常陸鴻巣", "瓜連", "静", "常陸大宮", "玉川村", "野上原", "山方宿", "中丹生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮"]
+    },
+    {
+        id: 'suigun-branch', name: '水郡線（常陸太田方面）', type: 'suigun', repStation: '常陸太田',
+        stations: ["南酒出", "額田", "河合", "谷河原", "常陸太田"]
+    },
+    {
+        id: 'mito-main', name: '水戸線（笠間・下館方面）', type: 'mito', repStation: '下館',
+        stations: ["宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"]
+    }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,9 +46,19 @@ async function fetchRouteStatuses() {
                     isCanceled = data.isCancelled || false;
                     alertMsg = data.alertMessage || '';
                 }
+            } else if (route.type === 'mito') {
+                // 水戸線//
+                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/mito-status`;
+                const res = await fetch(fetchUrl);
+                if (res.ok) {
+                    const data = await res.json();
+                    delayMinutes = data.delayMinutes || 0;
+                    isCanceled = data.isCancelled || false;
+                    alertMsg = data.alertMessage || '';
+                }
             } else {
-                // 常磐//
-                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`;
+                // 常磐線//
+                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`; 
                 const res = await fetch(fetchUrl);
                 if (res.ok) {
                     const data = await res.json();
@@ -57,8 +83,9 @@ async function fetchRouteStatuses() {
                 timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}更新`;
             }
 
+            // 検索用に駅名データを data-stations 属性としてカードに埋め込む
             htmlContent += `
-                <div class="route-card" data-status="${isDelay ? 'delay' : 'normal'}">
+                <div class="route-card" data-status="${isDelay ? 'delay' : 'normal'}" data-stations="${route.stations.join(',')}">
                     <div class="route-header">
                         <div class="route-color ${route.type}"></div>
                         <div class="route-info">
@@ -119,8 +146,10 @@ function setupTextSearch() {
 
         cards.forEach(card => {
             const routeName = card.querySelector('.route-name').textContent;
+            const stationList = card.dataset.stations || "";
 
-            if (routeName.includes(searchText)) {
+            // 路線名、または駅名リストに検索文字が含まれていれば表示する
+            if (routeName.includes(searchText) || stationList.includes(searchText)) {
                 card.style.display = 'flex';
             } else {
                 card.style.display = 'none';
