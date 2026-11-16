@@ -10,6 +10,9 @@ function getLoginUserId(req) {
 // 通知一覧を取得
 exports.getNotifications = async (req, res) => {
   try {
+  console.log('通知APIのセッションID:', req.sessionID);
+  console.log('通知APIのログイン情報:', req.session?.user);
+
     const userId = getLoginUserId(req);
 
     // ログインしていない場合
