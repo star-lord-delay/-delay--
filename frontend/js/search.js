@@ -28,51 +28,85 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchRouteStatuses() {
     const container = document.getElementById('routeListContainer');
+    const alertBanner = document.getElementById('alertBanner');
+    const alertText = document.getElementById('alert-Text');
 
     let htmlContent = '';
+    let hasGlobalError = false;
 
     for (const route of routeDefinitions) {
+        let delayMinutes = 0;
+        let isCanceled = false;
+        let alertMsg = '';
+        let isError = false;
+        let isSuspended = false;
+
         try {
-            let delayMinutes = 0;
-            let isCanceled = false;
-            let alertMsg = '';
+            let fetchUrl = '';
 
             if (route.type === 'suigun') {
-                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/suigun-status`;
-                const res = await fetch(fetchUrl);
-                if (res.ok) {
-                    const data = await res.json();
-                    delayMinutes = data.delayMinutes || 0;
-                    isCanceled = data.isCancelled || false;
-                    alertMsg = data.alertMessage || '';
-                }
+                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/suigun-status`;
             } else if (route.type === 'mito') {
                 // 水戸線//
-                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/mito-status`;
-                const res = await fetch(fetchUrl);
-                if (res.ok) {
-                    const data = await res.json();
-                    delayMinutes = data.delayMinutes || 0;
-                    isCanceled = data.isCancelled || false;
-                    alertMsg = data.alertMessage || '';
-                }
+                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/mito-status`;
             } else {
                 // 常磐線//
-                const fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`; 
-                const res = await fetch(fetchUrl);
-                if (res.ok) {
-                    const data = await res.json();
-                    delayMinutes = data.delayMinutes || 0;
-                    isCanceled = data.isCancelled || false;
-                    alertMsg = data.alertMessage || '';
-                }
+                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`;
             }
 
+            const res = await fetch(fetchUrl);
+            // HTTPエラー(DB停止)の処理//
+            if (!res.ok) {
+                throw new Error(`HTTP Error: ${res.status}`);
+            }
+
+            const data = await res.json();
+            delayMinutes = data.delayMinutes || 0;
+
+            // 運転見合わせの判定//
+            const statusTextFromAPI = String(data.infoText || data.status || data.alertMessage || '');
+            isSuspended = (typeof TEST_MODE_SUSPENDED !== 'undefined' && TEST_MODE_SUSPENDED) || data.isCanceled === true || data.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(statusTextFromAPI);
+
+            if (isSuspended) {
+                alertMsg = '運転見合わせ中です。運転再開情報を確認してください。';
+            } else {
+                alertMsg = data.alertMessage || data.infoText || '';
+            }
+        } catch (error) {
+            console.error(`${route.name}の取得エラー:`, error);
+            isError = true;
+            hasGlobalError = true;
+        }
+
 // ステータス判定//
-            const isDelay = delayMinutes > 0 || isCanceled || alertMsg !== '';
-            const statusColorClass = isDelay ? 'status-delay' : 'status-normal';
-            const statusIcon = isDelay ? '⚠️' : '✅';
-            const statusText = isCanceled ? '運転見合わせ' : (isDelay ? '遅延あり' : '平常運転');
+            let statusColorClass = 'status-normal';
+            let statusIcon = '✅';
+            let statusBadge = '平常運転';
+            let dataStatus = 'normal';
+
+            if (isError) {
+                // DB停止
+                statusColorClass = 'status-delay';
+                statusIcon = '❌';
+                statusBadge = '取得失敗';
+                alertMsg = '';
+                dataStatus = 'delay';
+            } else if (isSuspended) {
+                // 運転見合わせ
+                statusColorClass = 'status-delay';
+                statusIcon = '🛑';
+                statusBadge = '運転見合わせ';
+                dataStatus = 'delay';
+            } else if (delayMinutes > 0) {
+                // 遅延
+                statusColorClass = 'status-delay';
+                statusIcon = '⚠️';
+                statusBadge = `約${delayMinutes}分遅れ`;
+                dataStatus = 'delay';
+            } else {
+                // 平常運転
+                alertMsg = '';
+            }
 
 // 現在時刻//
             let timeStr = '';
@@ -85,27 +119,31 @@ async function fetchRouteStatuses() {
 
             // 検索用に駅名データを data-stations 属性としてカードに埋め込む
             htmlContent += `
-                <div class="route-card" data-status="${isDelay ? 'delay' : 'normal'}" data-stations="${route.stations.join(',')}">
-                    <div class="route-header">
-                        <div class="route-color ${route.type}"></div>
-                        <div class="route-info">
-                            <div class="route-name" style="font-size: 16px;">${route.name}</div>
-                        </div>
-                        ${isDelay ? `<div class="delay-badge">約${delayMinutes}分遅れ</div>` : ''}
-                    </div>
-                    <div class="status-row ${statusColorClass}">
-                        <span class="status-icon">${statusIcon}</span>
-                        <span>${statusText}</span>
-                    </div>
-                    ${alertMsg ? `<div style="font-size:12px; color:#dc2626; margin-bottom:8px;">${alertMsg}</div>` : ''}
-                    <div class="update-time">${timeStr}</div>
+            <div class="route-card" data-status="${dataStatus}" data-stations="${route.stations.join(',')}">
+            <div class="route-header">
+                <div class="route-color ${route.type}"></div>
+                <div class="route-info">
+                    <div class="route-name" style="font-size: 16px;">${route.name}</div>
                 </div>
-            `;
-        } catch (error) {
-            console.error(`${route.name}の取得エラー:`, error);
-        }
+                ${(!isError && !isSuspended && delayMinutes > 0) ? `<div class="delay-badge">約${delayMinutes}分遅れ</div>` : ''}
+            </div>
+            <div class="status-row ${statusColorClass}">
+                <span class="status-icon">${statusIcon}</span>
+                <span style="font-weight:bold;">${statusBadge}</span>
+            </div>
+            ${alertMsg ? `<div style="font-size:12px; color:#dc2626; margin-bottom:8px; line-height: 1.4;">${alertMsg}</div>` : ''}
+            <div class="update-time">${timeStr}</div>
+        </div>
+        `;
     }
     container.innerHTML = htmlContent;
+    if (hasGlobalError && alertBanner && alertText) {
+        alertBanner.style.display = 'block';
+        alertText.textContent = 'システムの一時的なエラーにより、情報を取得できませんでした。時間をおいて再度お試しください。';
+    } else if (alertBanner) {
+        alertBanner.style.display = 'none';
+    }
+
     setupFilters();
 }
 
