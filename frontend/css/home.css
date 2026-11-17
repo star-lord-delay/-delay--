@@ -411,3 +411,51 @@ body{
     font-size: 13px;
     line-height: 1.6;
 }
+
+
+/* お知らせベル */
+.nav-icon-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-icon-wrapper svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
+/* 未読件数バッジ */
+.nav-badge {
+    display: none;
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background-color: #ef4444;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
+    border-radius: 50%;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ベルアイコンの表示確認 */
+.nav-icon-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-icon-wrapper svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+}

@@ -453,3 +453,54 @@ function renderUI(stationName, trainData, busData) {
         }).join('');
     }
 }
+
+
+// ===== お知らせの未読件数を取得 =====
+async function updateNotificationBadge() {
+    const badge = document.querySelector('.nav-badge');
+
+    if (!badge) return;
+
+    try {
+    const response = await fetch(
+    `${API_BASE_URL}/notifications`,
+    {
+        method: 'GET',
+        credentials: 'include'
+    }
+);
+
+        if (!response.ok) {
+            throw new Error('通知情報の取得に失敗しました');
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error('通知データを取得できませんでした');
+        }
+
+        const notifications = result.data || [];
+
+        // 未読件数を数える
+        const unreadCount = notifications.filter(notification => {
+            return (
+                notification.read_status === 0 ||
+                notification.read_status === '0' ||
+                notification.read_status === 'unread'
+            );
+        }).length;
+
+        // ホーム画面のベルに件数を表示
+        badge.textContent = unreadCount;
+        badge.style.display = unreadCount > 0 ? 'flex' : 'none';
+
+    } catch (error) {
+        console.error('未読件数の取得エラー:', error);
+    }
+}
+
+// ホーム画面を開いたときに未読件数を取得
+document.addEventListener('DOMContentLoaded', () => {
+    updateNotificationBadge();
+});
