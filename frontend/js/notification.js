@@ -47,7 +47,7 @@ async function loadNotifications() {
         console.error('通知取得エラー:', error);
 
         notificationList.textContent =
-            'お知らせを取得できませんでした。サーバーの状態を確認してください。';
+            'お知らせを取得できませんでした。再度お試しください。';
     }
 }
 
