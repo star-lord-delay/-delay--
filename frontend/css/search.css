@@ -178,3 +178,184 @@
     font-size: 14px;
     text-align: center;
 }
+
+/* アコーディオン機能 */
+.route-card-main {
+    cursor: pointer;
+}
+
+.accordion-toggle {
+    display: flex;
+    justify-content:center;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #e5e7eb;
+    color: #1a73e8;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.chevron-icon {
+    width: 18px;
+    height: 18px;
+    margin-left: 4px;
+    transition: transform 0.3s ease;
+}
+
+.route-card.open .chevron-icon {
+    transform: rotate(180deg);
+}
+
+.route-details {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #e5e7eb;
+    display: none;
+}
+
+.timetable-list {
+    list-style: none;
+    padding: 0 0 0 10px;
+    margin: 0 0 15px 0;
+}
+
+.timetable-list li {
+    display: flex;
+    align-items: center;
+    padding: 12px 10px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.timetable-list li:last-child {
+    border-bottom: none;
+}
+
+.timetable-list li .time {
+    font-weight: bold;
+    color: #333;
+    font-size: 16px;
+    width: 60px;
+}
+
+.timetable-list li .dest {
+    background-color: #f1f3f4;
+    color: #5f6368;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-left: 10px;
+}
+
+.set-station-btn {
+    width: 100%;
+    padding: 12px;
+    background-color: #f1f3f4;
+    color: #1a73e8;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.set-station-btn:hover {
+    background-color: #e8eaed;
+}
+
+/* 駅選択ボタン（アコーディオン内） */
+.station-select-btn {
+    width: 100%;
+    padding: 10px 14px;
+    background-color: #f8f9fa;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #1a73e8;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+/* モーダル全体の背景（黒の半透明） */
+.search-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+/* モーダルの白い箱 */
+.search-modal-content {
+    background-color: #fff;
+    width: 90%;
+    max-width: 400px;
+    border-radius: 12px;
+    padding: 20px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.search-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 10px;
+}
+
+.search-modal-header h2 {
+    font-size: 18px;
+    margin: 0;
+}
+
+.search-close-btn {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #666;
+    cursor: pointer;
+}
+
+/* モーダル内の駅リスト */
+.search-station-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 10px 5px;
+}
+
+.search-station-list button {
+    padding: 12px;
+    background-color: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+.search-station-list button:hover {
+    background-color: #f8f9fa;
+}
+
+.search-station-list button.selected {
+    background-color: #e8f0fe;
+    border: 2px solid #1a73e8;
+    color: #1a73e8;
+    font-weight: bold;
+}

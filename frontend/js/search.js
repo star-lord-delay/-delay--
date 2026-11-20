@@ -24,6 +24,7 @@ const routeDefinitions = [
 document.addEventListener('DOMContentLoaded', () => {
     fetchRouteStatuses();
     setupTextSearch();
+    setupModalClose();
 });
 
 async function fetchRouteStatuses() {
@@ -40,17 +41,19 @@ async function fetchRouteStatuses() {
         let alertMsg = '';
         let isError = false;
         let isSuspended = false;
+        let timetableHTML = '';
 
         try {
             let fetchUrl = '';
 
             if (route.type === 'suigun') {
+                // 水郡線
                 fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/suigun-status`;
             } else if (route.type === 'mito') {
-                // 水戸線//
+                // 水戸線
                 fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/mito-status`;
             } else {
-                // 常磐線//
+                // 常磐線
                 fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`;
             }
 
@@ -72,10 +75,36 @@ async function fetchRouteStatuses() {
             } else {
                 alertMsg = data.alertMessage || data.infoText || '';
             }
+
+            // 時刻表の取得//
+            if (!isSuspended) {
+                let busApiUrl = `${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(route.repStation)}&delay=${delayMinutes}`;
+                if (typeof TEST_MODE_TIME !== 'undefined' && TEST_MODE_TIME !== null) {
+                    busApiUrl += `&testTime=${TEST_MODE_TIME}`;
+                }
+                const busRes = await fetch(busApiUrl);
+                if (busRes.ok) {
+                    const busData = await busRes.json();
+                    if (busData.candidates && busData.candidates.length > 0) {
+                        timetableHTML = busData.candidates.map(c => {
+                            if (c.trainTime && c.trainTime !== "--:--") {
+                                return `<li><span class="time">${c.trainTime}</span> <span class="dest">水戸方面</span></li>`;
+                            }
+                            return '';
+                        }).join('');
+                    }
+                }
+            }
+            // 時刻表がない場合
+            if (!timetableHTML) {
+                timetableHTML = `<li><span style="color:#666;">現在、利用可能な電車がありません</span></li>`;
+            }
+
         } catch (error) {
             console.error(`${route.name}の取得エラー:`, error);
             isError = true;
             hasGlobalError = true;
+            timetableHTML = `<li><span style="color:#dc2626;">時刻表を取得できませんでした</span></li>`;
         }
 
 // ステータス判定//
@@ -117,24 +146,42 @@ async function fetchRouteStatuses() {
                 timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}更新`;
             }
 
-            // 検索用に駅名データを data-stations 属性としてカードに埋め込む
             htmlContent += `
-            <div class="route-card" data-status="${dataStatus}" data-stations="${route.stations.join(',')}">
-            <div class="route-header">
-                <div class="route-color ${route.type}"></div>
-                <div class="route-info">
-                    <div class="route-name" style="font-size: 16px;">${route.name}</div>
+        <div class="route-card" data-status="${dataStatus}" data-stations="${route.stations.join(',')}">
+            <div class="route-card-main">
+                <div class="route-header">
+                    <div class="route-color ${route.type}"></div>
+                    <div class="route-info">
+                        <div class="route-name" style="font-size: 16px;">${route.name}</div>
+                    </div>
+                    ${(!isError && !isSuspended && delayMinutes > 0) ? `<div class="delay-badge">約${delayMinutes}分遅れ</div>` : ''}
                 </div>
-                ${(!isError && !isSuspended && delayMinutes > 0) ? `<div class="delay-badge">約${delayMinutes}分遅れ</div>` : ''}
+                <div class="status-row ${statusColorClass}">
+                    <span class="status-icon">${statusIcon}</span>
+                    <span style="font-weight:bold;">${statusBadge}</span>
+                </div>
+                ${alertMsg ? `<div style="font-size:12px; color:#dc2626; margin-bottom:8px; line-height: 1.4;">${alertMsg}</div>` : ''}
+                <div class="update-time">${timeStr}</div>
+                
+                <div class="accordion-toggle">
+                    <span>時刻表を見る</span>
+                    <svg class="chevron-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+                </div>
             </div>
-            <div class="status-row ${statusColorClass}">
-                <span class="status-icon">${statusIcon}</span>
-                <span style="font-weight:bold;">${statusBadge}</span>
+
+            <div class="route-details">
+                <!-- ★変更：クリックで openStationModal 関数を呼び出し、モーダルを開く -->
+                <button class="station-select-btn" onclick="openStationModal('${route.id}', '${route.repStation}', ${delayMinutes}, this)">
+                    <span class="selected-station-name">${route.repStation}駅からの時刻表</span>
+                    <span>▼ 駅を変更</span>
+                </button>
+                <ul class="timetable-list">
+                    ${timetableHTML}
+                </ul>
             </div>
-            ${alertMsg ? `<div style="font-size:12px; color:#dc2626; margin-bottom:8px; line-height: 1.4;">${alertMsg}</div>` : ''}
-            <div class="update-time">${timeStr}</div>
         </div>
         `;
+        await new Promise(resolve => setTimeout(resolve, 500)); // 0.5秒の遅延を追加
     }
     container.innerHTML = htmlContent;
     if (hasGlobalError && alertBanner && alertText) {
@@ -145,6 +192,107 @@ async function fetchRouteStatuses() {
     }
 
     setupFilters();
+    setupAccordions();
+}
+
+let currentTargetButton = null; // 現在のモーダルを開いたボタンを保持する変数
+
+// 対象の駅のモーダルを開く
+function openStationModal(routeId, currentStation, delayMinutes, buttonElement) {
+    const modal = document.getElementById('stationModal');
+    const listContainer = document.getElementById('modalStationList'); // ★ 正しく 'modalStationList' に変更！
+    currentTargetButton = buttonElement; // 現在のボタンを保持
+
+    // 対象の路線の駅リストを取得
+    const routeInfo = routeDefinitions.find(r => r.id === routeId);
+    if (!routeInfo) return;
+
+    // 駅リストをモーダルに表示
+    const html = routeInfo.stations.map(station => {
+        const isSelected = station === currentStation ? 'selected' : '';
+        // 駅を選んだら updateTimetable 関数を呼んでモーダルを閉じる
+        return `<button class="${isSelected}" onclick="updateTimetable('${station}', ${delayMinutes})">${station}駅</button>`;
+    }).join(''); 
+
+    listContainer.innerHTML = html;
+    modal.style.display = 'flex';
+}
+
+// モーダルを閉じる
+function setupModalClose() {
+    const modal = document.getElementById('stationModal');
+    const closeBtn = document.getElementById('closeModalBtn');
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+    }
+}
+
+// 駅を選んだら時刻表を更新してモーダルを閉じる
+async function updateTimetable(selectedStation, delayMinutes) {
+    document.getElementById('stationModal').style.display = 'none';
+
+    if (currentTargetButton) {
+        const nameSpan = currentTargetButton.querySelector('.selected-station-name');
+        if (nameSpan) nameSpan.textContent = `${selectedStation}駅からの時刻表`;
+
+        // 選択した駅の時刻表を取得して表示
+        const listContainer = currentTargetButton.closest('.route-details').querySelector('.timetable-list');
+        listContainer.innerHTML = `<li><span style="color:#666;">取得中...</span></li>`;
+
+        try {
+            let busApiUrl = `${API_BASE_URL}/bus-schedule?station=${encodeURIComponent(selectedStation)}&delay=${delayMinutes}`;
+            if (typeof TEST_MODE_TIME !== 'undefined' && TEST_MODE_TIME !== null) {
+                busApiUrl += `&testTime=${TEST_MODE_TIME}`;
+            }
+
+            const res = await fetch(busApiUrl);
+
+            if (res.ok) {
+                const data = await res.json();
+
+                if (data.candidates && data.candidates.length > 0) {
+                    const html = data.candidates.map(c => {
+                        if (c.trainTime && c.trainTime !== "--:--") {
+                            return `<li><span class="time">${c.trainTime}</span> <span class="dest">水戸方面</span></li>`;
+                        }
+                        return '';
+                    }).join('');
+
+                    listContainer.innerHTML = html || `<li><span style="color:#666;">現在、利用可能な電車がありません</span></li>`;
+                } else {
+                    listContainer.innerHTML = `<li><span style="color:#666;">現在、利用可能な電車がありません</span></li>`;
+                }
+                } else {
+                    throw new Error('API Error');
+                }
+            } catch (error) {
+                console.error('時刻表取得エラー:', error);
+                listContainer.innerHTML = `<li><span style="color:#dc2626;">時刻表を取得できませんでした</span></li>`;
+            }
+    }
+}
+
+// アコーディオンの開閉//
+function setupAccordions() {
+    const cards = document.querySelectorAll('.route-card');
+    cards.forEach(card => {
+        const mainArea = card.querySelector('.route-card-main');
+        const detailsArea = card.querySelector('.route-details');
+
+        mainArea.addEventListener('click', () => {
+            const isOpen = card.classList.contains('open');
+            if (isOpen) {
+                card.classList.remove('open');
+                detailsArea.style.display = 'none';
+            } else {
+                card.classList.add('open');
+                detailsArea.style.display = 'block';
+            }
+        });
+    });
 }
 
 // フィルター機能//
