@@ -308,7 +308,7 @@ exports.getTrainStatus = async (req, res, next) => {
 
     if (testDelay !== null) {
       delayMinutes = testDelay;
-      statusMessage = `[テスト] 常磐線は${delayMinutes}分遅れています。`;
+      statusMessage = `常磐線は${delayMinutes}分遅れています。`;
     } else if (delayMinutes > 0) {
       statusMessage = `常磐線は${delayMinutes}分遅れています。`;
     }
@@ -350,7 +350,7 @@ exports.getSuigunStatus = async (req, res, next) => {
 
     if (testDelay !== null) {
       delayMinutes = testDelay;
-      statusMessage = `[テスト] 水郡線は${delayMinutes}分遅れています。`;
+      statusMessage = `水郡線は${delayMinutes}分遅れています。`;
     } else if (delayMinutes > 0) {
       statusMessage = `水郡線は${delayMinutes}分遅れています。`;
     }
@@ -401,7 +401,7 @@ exports.getMitoStatus = async (req, res, next) => {
     }
     if (testDelay !== null) {
       delayMinutes = testDelay;
-      statusMessage = `[テスト] 水戸線は${delayMinutes}分遅れています。`;
+      statusMessage = `水戸線は${delayMinutes}分遅れています。`;
     }  else if (delayMinutes > 0) {
       statusMessage = `水戸線は${delayMinutes}分遅れています。`;
     }
