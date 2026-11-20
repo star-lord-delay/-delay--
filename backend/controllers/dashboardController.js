@@ -85,12 +85,12 @@ exports.getBusSchedule = async (req, res, next) => {
     //日本語の駅名をローマ字返還//
     const stationMap = {
       //常磐線//
-      "取手": "Toride", "藤代": "Fujishiro", "龍ヶ崎": "Ryugasakishi", "牛久": "Ushiku",
+      "取手": "Toride", "藤代": "Fujishiro", "龍ケ崎市": "Ryugasakishi", "牛久": "Ushiku",
       "ひたち野うしく": "Hitachinoushiku", "荒川沖": "Arakawaoki", "土浦": "Tsuchiura",
       "神立": "Kandatsu", "高浜": "Takahama", "石岡": "Ishioka", "羽鳥": "Hatori",
       "友部": "Tomobe", "内原": "Uchihara", "赤塚": "Akatsuka",
       "勝田": "Katsuta", "佐和": "Sawa", "東海": "Tokai", "大甕": "Omika",
-      "常陸多賀": "Hitachitaga", "日立": "Hitachi", "小木津": "Ogitsu", "十王": "Juo",
+      "常陸多賀": "HitachiTaga", "日立": "Hitachi", "小木津": "Ogitsu", "十王": "Juo",
       "高萩": "Takahagi", "南中郷": "Minaminakago", "磯原": "Isohara", "大津港": "Otsuko",
       //水郡線//
       "常陸青柳": "Hitachiaoyagi", "常陸津田": "Hitachitsuda", "後台": "Godai",
@@ -99,7 +99,7 @@ exports.getBusSchedule = async (req, res, next) => {
       "玉川村": "Tamagawamura", "野上原": "Nogamihara", "山方宿": "Yamagatajuku",
       "中舟生": "Nakafunyu", "下小川": "Shimoogawa", "西金": "Saigane",
       "上小川": "Kamiogawa", "袋田": "Fukuroda", "常陸大子": "Hitachidaigo", "下野宮": "Shimonomiya",
-      "南酒出": "Minamisakaide", "額田": "Nukada", "河合": "Kawai", "谷川原": "Yagawara", "常陸太田": "Hitachiota",
+      "南酒出": "Minamisakaide", "額田": "Nukada", "河合": "Kawai", "谷河原": "Yagawara", "常陸太田": "Hitachiota",
       // 水戸線 //
       "宍戸": "Shishido", "笠間": "Kasama", "稲田": "Inada", "福原": "Fukuhara",
       "羽黒": "Haguro", "岩瀬": "Iwase", "大和": "Yamato", "新治": "Niihari",
@@ -110,7 +110,7 @@ exports.getBusSchedule = async (req, res, next) => {
     //各駅から水戸駅までの時間//
     const travelTimeMap = {
       //常磐線//
-      "取手": 75, "藤代": 70, "龍ヶ崎": 65, "牛久": 60,
+      "取手": 75, "藤代": 70, "龍ケ崎市": 65, "牛久": 60,
       "ひたち野うしく": 55, "荒川沖": 50, "土浦": 45, "神立": 40,
       "高浜": 35, "石岡": 30, "羽鳥": 25, "友部": 15,
       "内原": 10, "赤塚": 6, "勝田": 6, "佐和": 10,
@@ -121,7 +121,7 @@ exports.getBusSchedule = async (req, res, next) => {
       "常陸青柳": 5, "常陸津田": 8, "後台": 11, "下菅谷": 14, "中菅谷": 16, "上菅谷": 18,
       "常陸鴻巣": 23, "瓜連": 26, "静": 30, "常陸大宮": 34, "玉川村": 40, "野上原": 43,
       "山方宿": 47, "中舟生": 52, "下小川": 55, "西金": 60, "上小川": 65, "袋田": 70,
-      "常陸大子": 75, "下野宮": 82, "南酒出": 23, "額田": 26, "河合": 30, "谷川原": 33, "常陸太田": 38,
+      "常陸大子": 75, "下野宮": 82, "南酒出": 23, "額田": 26, "河合": 30, "谷河原": 33, "常陸太田": 38,
       // 水戸線
       "宍戸": 20, "笠間": 25, "稲田": 30, "福原": 35, "羽黒": 40, "岩瀬": 45, 
       "大和": 50, "新治": 55, "下館": 60, "玉戸": 65, "川島": 70, "東結城": 75,
