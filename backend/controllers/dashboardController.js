@@ -24,11 +24,22 @@ try {
   console.error("水戸線時刻表の読み込みに失敗しました", error);
 }
 
-const getUserId = () => Number(process.env.DEMO_USER_ID || 1);
+const getUserId = (req) => {
+  const id = req.session?.user?.user_id || req.session?.userId;
+  return id ? Number(id) : null;
+};
 
 exports.getStation = async (req, res, next) => {
   try {
-    const userId = getUserId();
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.json({
+        success: true,
+        stationName: '土浦',
+        station_name: '土浦',
+        station: '土浦'
+      });
+    }
     const stationData = await Dashboard.getStation(userId);
     const name = (stationData && stationData.station_name) ? stationData.station_name : '土浦';
     res.json({ 
@@ -44,12 +55,16 @@ exports.getStation = async (req, res, next) => {
 
 exports.saveStation = async (req, res, next) => {
   try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'ログインが必要です。' });
+    }
     const station = req.body.station || req.body.stationName;
     if (typeof station !== 'string' || station.trim() === '') {
       return res.status(400).json({ success: false, message: 'station は必須です。' });
     }
     const savedStation = station.trim();
-    await Dashboard.saveStation(getUserId(), savedStation);
+    await Dashboard.saveStation(userId, savedStation);
     res.json({ success: true, station: savedStation });
   } catch (error) {
     next(error);
@@ -137,7 +152,7 @@ exports.getBusSchedule = async (req, res, next) => {
     const suigunStations = [
       "常陸青柳", "常陸津田", "後台", "下菅谷", "中菅谷", "上菅谷", "常陸鴻巣", "瓜連", "静", "常陸大宮", 
       "玉川村", "野上原", "山方宿", "中舟生", "下小川", "西金", "上小川", "袋田", "常陸大子", "下野宮",
-      "南酒出", "額田", "河合", "谷川原", "常陸太田"
+      "南酒出", "額田", "河合", "谷河原", "常陸太田"
     ];
     const mitoStations = [
       "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"

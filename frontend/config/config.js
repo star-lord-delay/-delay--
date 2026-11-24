@@ -16,4 +16,4 @@ const TEST_MODE_ROUTE_DELAYS = {
 // 運転見合わせのテスト（本番では false）
 const TEST_MODE_SUSPENDED = false;
 // APIのベースURL
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = 'http://127.0.0.1:3000/api';

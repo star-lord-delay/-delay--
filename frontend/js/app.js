@@ -91,7 +91,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 前回登録した駅取得
     try {
-        const res = await fetch(`${API_BASE_URL}/user/station`);
+        const res = await fetch(`${API_BASE_URL}/user/station`, {
+            method: 'GET',
+            credentials: 'include'
+        });
 
         // HTTPエラーを検知する
         if (!res.ok) {
@@ -152,6 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 headers: {
                     'Content-Type': 'application/json'
                 },
+                credentials: 'include',
                 body: JSON.stringify({ station: userStation, stationName: userStation })
             });
         } catch (error) {
