@@ -249,3 +249,35 @@ exports.verifyOtp = async (req, res) => {
     });
   }
 };
+
+// ==============================
+// ログアウト
+// ==============================
+exports.logout = (req, res) => {
+    // セッションを破棄
+    req.session.destroy((error) => {
+        if (error) {
+            console.error('ログアウトエラー:', error.message);
+
+            return res.status(500).json({
+                success: false,
+                message: 'ログアウトに失敗しました。'
+            });
+        }
+
+        // セッションCookieを削除
+        res.clearCookie('delay0.sid', {
+            path: '/',
+            httpOnly: true,
+            secure: false,
+            sameSite: 'lax'
+        });
+
+        console.log('ログアウトしました。');
+
+        return res.json({
+            success: true,
+            message: 'ログアウトしました。'
+        });
+    });
+};

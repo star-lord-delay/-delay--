@@ -10,7 +10,10 @@ router.post('/register', controller.register);
 // ログイン
 router.post('/login', controller.login);
 
-// OTP認証（既存機能）
+// ログアウト
+router.post('/logout', controller.logout);
+
+// OTP認証
 router.post('/request-otp', controller.requestOtp);
 router.post('/verify-otp', controller.verifyOtp);
 

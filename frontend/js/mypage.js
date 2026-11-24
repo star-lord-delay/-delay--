@@ -611,18 +611,15 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==============================
     // ログアウト
     // ==============================
-
     document.getElementById("logoutBtn").addEventListener("click", () => {
 
         openModal(
             "ログアウト",
-
             `
                 <p class="modal-message">
                     ログアウトしますか？
                 </p>
             `,
-
             [
                 {
                     text: "キャンセル",
@@ -632,19 +629,59 @@ document.addEventListener("DOMContentLoaded", () => {
                 {
                     text: "ログアウト",
                     type: "primary",
-                    action: () => {
+                    action: async () => {
 
-                        closeModal();
-
-                        alert(
-                            "現在は画面表示のみのため、ログアウト処理は行われません。"
+                        const logoutButton = modalFooter.querySelector(
+                            ".modal-button.primary"
                         );
 
+                        if (logoutButton.disabled) {
+                            return;
+                        }
+
+                        try {
+                            // 二重送信防止
+                            logoutButton.disabled = true;
+                            logoutButton.textContent = "ログアウト中...";
+
+                            console.log("ログアウト処理を開始します...");
+
+                            // バックエンドにログアウトを要求
+                            const response = await fetch(
+                                `${API_BASE_URL}/auth/logout`,
+                                {
+                                    method: "POST",
+                                    credentials: "include"
+                                }
+                            );
+
+                            const result = await handleApiResponse(response);
+
+                            console.log("ログアウト成功:", result);
+
+                            // モーダルを閉じる
+                            closeModal();
+
+                            // トップページへ移動
+                            window.location.href = "top.html";
+
+                        } catch (error) {
+
+                            console.error("ログアウトエラー:", error);
+
+                            alert(
+                                "ログアウトに失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            // 再度操作できるようにする
+                            logoutButton.disabled = false;
+                            logoutButton.textContent = "ログアウト";
+                        }
                     }
                 }
             ]
         );
-
     });
 
     // ==============================
