@@ -5,7 +5,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // API設定
     // ==============================
 
-    // ホーム画面・ログイン処理と同じホスト名に統一
     const API_BASE_URL = "http://127.0.0.1:3000/api";
 
     // ==============================
@@ -17,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
         name: "",
         email: "",
         station: "土浦",
-        commuterPass: "未登録"
+        commuterPass: null
     };
 
     // ==============================
@@ -31,13 +30,11 @@ document.addEventListener("DOMContentLoaded", () => {
             "ひたち野うしく", "牛久", "龍ケ崎市",
             "藤代", "取手"
         ],
-
         "常磐線（勝田・日立方面）": [
             "勝田", "佐和", "東海", "大甕", "常陸多賀",
             "日立", "小木津", "十王", "高萩",
             "南中郷", "磯原", "大津港"
         ],
-
         "水郡線（常陸大宮・大子方面）": [
             "常陸青柳", "常陸津田", "後台", "下菅谷",
             "中菅谷", "上菅谷", "常陸鴻巣", "瓜連",
@@ -45,7 +42,6 @@ document.addEventListener("DOMContentLoaded", () => {
             "山方宿", "中舟生", "下小川", "西金",
             "上小川", "袋田", "常陸大子", "下野宮"
         ],
-
         "水郡線（常陸太田方面）": [
             "南酒出", "額田", "河合", "谷河原", "常陸太田"
         ]
@@ -151,17 +147,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const result = await handleApiResponse(response);
 
-            // APIから返された駅名を取得
             const station =
                 result.stationName ||
                 result.station_name ||
                 result.station ||
                 "土浦";
 
-            // データを更新
             userData.station = station.replace(/駅$/, "");
 
-            // 画面に反映
             document.getElementById("stationName").textContent =
                 `${userData.station}駅`;
 
@@ -196,9 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-        const result = await handleApiResponse(response);
-
-        return result;
+        return await handleApiResponse(response);
     }
 
     // ==============================
@@ -217,6 +208,106 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify({
                     user_name: name
                 })
+            }
+        );
+
+        return await handleApiResponse(response);
+    }
+
+    // ==============================
+    // 定期券情報取得
+    // ==============================
+
+    async function loadCommuterPass() {
+        try {
+            console.log("定期券情報を取得しています...");
+
+            const response = await fetch(
+                `${API_BASE_URL}/users/me/commuter-passes`,
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            const result = await handleApiResponse(response);
+
+            userData.commuterPass = result.data;
+
+            updateCommuterPassDisplay();
+
+            console.log(
+                "定期券情報取得成功:",
+                userData.commuterPass
+            );
+
+        } catch (error) {
+            console.error("定期券情報取得エラー:", error);
+
+            alert(
+                "定期券情報を取得できませんでした。\n\n" +
+                error.message
+            );
+        }
+    }
+
+    // ==============================
+    // 定期券情報の画面表示
+    // ==============================
+
+    function updateCommuterPassDisplay() {
+        const passStatus = document.getElementById("passStatus");
+
+        if (!userData.commuterPass) {
+            passStatus.textContent = "未登録";
+            return;
+        }
+
+        const date = userData.commuterPass.expiration_date;
+
+        if (!date) {
+            passStatus.textContent = "登録済み";
+            return;
+        }
+
+        const [year, month, day] = date.split("-");
+
+        passStatus.textContent =
+            `${year}年${Number(month)}月${Number(day)}日まで`;
+    }
+
+    // ==============================
+    // 定期券情報保存
+    // ==============================
+
+    async function saveCommuterPass(expirationDate) {
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/commuter-passes`,
+            {
+                method: "PUT",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    expiration_date: expirationDate
+                })
+            }
+        );
+
+        return await handleApiResponse(response);
+    }
+
+    // ==============================
+    // 定期券情報削除
+    // ==============================
+
+    async function deleteCommuterPass() {
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/commuter-passes`,
+            {
+                method: "DELETE",
+                credentials: "include"
             }
         );
 
@@ -349,7 +440,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("editStationBtn").addEventListener("click", () => {
 
-        // 路線ごとに選択肢を作成
         const options = Object.entries(stationData).map(
             ([lineName, stations]) => {
 
@@ -378,9 +468,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <p class="modal-message">
                     通学で利用する駅を選択してください。
                 </p>
-
                 <br>
-
                 <select id="stationSelect" class="modal-select">
                     ${options}
                 </select>
@@ -395,7 +483,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     text: "変更する",
                     type: "primary",
                     action: async () => {
-
                         const stationSelect =
                             document.getElementById("stationSelect");
 
@@ -413,10 +500,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             console.log("利用駅を保存しています:", station);
 
-                            // MySQLに利用駅を保存
                             const result = await saveStation(station);
 
-                            // 保存成功後に画面を更新
                             userData.station =
                                 (result.station || station).replace(/駅$/, "");
 
@@ -447,28 +532,209 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==============================
-    // 定期券情報
+    // 定期券情報確認
     // ==============================
 
     document.getElementById("editPassBtn").addEventListener("click", () => {
 
+        const pass = userData.commuterPass;
+
+        if (!pass) {
+            openPassEditModal();
+            return;
+        }
+
+        const date = pass.expiration_date;
+        const [year, month, day] = date.split("-");
+
         openModal(
             "定期券情報",
             `
-                <p class="modal-message">
-                    現在、定期券情報は登録されていません。<br>
-                    定期券情報の登録機能は今後実装予定です。
-                </p>
+                <div class="modal-input-group">
+                    <label>有効期限</label>
+                    <p class="modal-message">
+                        ${year}年${Number(month)}月${Number(day)}日
+                    </p>
+                </div>
             `,
             [
                 {
                     text: "閉じる",
-                    type: "primary",
+                    type: "secondary",
                     action: closeModal
+                },
+                {
+                    text: "削除",
+                    type: "secondary",
+                    action: () => {
+                        openPassDeleteModal();
+                    }
+                },
+                {
+                    text: "変更",
+                    type: "primary",
+                    action: () => {
+                        openPassEditModal();
+                    }
                 }
             ]
         );
     });
+
+    // ==============================
+    // 定期券登録・変更画面
+    // ==============================
+
+    function openPassEditModal() {
+        const currentDate =
+            userData.commuterPass?.expiration_date || "";
+
+        openModal(
+            userData.commuterPass ? "定期券情報の変更" : "定期券情報の登録",
+            `
+                <p class="modal-message">
+                    定期券の有効期限を選択してください。
+                </p>
+
+                <div class="modal-input-group">
+                    <label for="passExpirationDate">
+                        有効期限
+                    </label>
+
+                    <input
+                        type="date"
+                        id="passExpirationDate"
+                        class="modal-input"
+                        value="${escapeHTML(currentDate)}"
+                    >
+                </div>
+            `,
+            [
+                {
+                    text: "キャンセル",
+                    type: "secondary",
+                    action: () => {
+                        closeModal();
+                    }
+                },
+                {
+                    text: "保存",
+                    type: "primary",
+                    action: async () => {
+                        const dateInput =
+                            document.getElementById("passExpirationDate");
+
+                        const expirationDate = dateInput.value;
+
+                        if (!expirationDate) {
+                            alert("有効期限を選択してください。");
+                            return;
+                        }
+
+                        const saveButton = modalFooter.querySelector(
+                            ".modal-button.primary"
+                        );
+
+                        if (saveButton.disabled) return;
+
+                        try {
+                            saveButton.disabled = true;
+                            saveButton.textContent = "保存中...";
+
+                            const result = await saveCommuterPass(
+                                expirationDate
+                            );
+
+                            userData.commuterPass = result.data;
+
+                            updateCommuterPassDisplay();
+
+                            closeModal();
+
+                            alert("定期券情報を保存しました。");
+
+                            console.log(
+                                "定期券情報保存成功:",
+                                result.data
+                            );
+
+                        } catch (error) {
+                            console.error("定期券保存エラー:", error);
+
+                            alert(
+                                "定期券情報の保存に失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            saveButton.disabled = false;
+                            saveButton.textContent = "保存";
+                        }
+                    }
+                }
+            ]
+        );
+    }
+
+    // ==============================
+    // 定期券削除確認
+    // ==============================
+
+    function openPassDeleteModal() {
+        openModal(
+            "定期券情報の削除",
+            `
+                <p class="modal-message">
+                    登録されている定期券情報を削除しますか？
+                </p>
+            `,
+            [
+                {
+                    text: "キャンセル",
+                    type: "secondary",
+                    action: () => {
+                        closeModal();
+                    }
+                },
+                {
+                    text: "削除する",
+                    type: "primary",
+                    action: async () => {
+                        const deleteButton = modalFooter.querySelector(
+                            ".modal-button.primary"
+                        );
+
+                        if (deleteButton.disabled) return;
+
+                        try {
+                            deleteButton.disabled = true;
+                            deleteButton.textContent = "削除中...";
+
+                            await deleteCommuterPass();
+
+                            userData.commuterPass = null;
+
+                            updateCommuterPassDisplay();
+
+                            closeModal();
+
+                            alert("定期券情報を削除しました。");
+
+                        } catch (error) {
+                            console.error("定期券削除エラー:", error);
+
+                            alert(
+                                "定期券情報の削除に失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            deleteButton.disabled = false;
+                            deleteButton.textContent = "削除する";
+                        }
+                    }
+                }
+            ]
+        );
+    }
 
     // ==============================
     // メールアドレス変更
@@ -509,7 +775,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     text: "変更する",
                     type: "primary",
                     action: () => {
-
                         const email =
                             document.getElementById("newEmail").value.trim();
 
@@ -695,7 +960,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     text: "ログアウト",
                     type: "primary",
                     action: async () => {
-
                         const logoutButton = modalFooter.querySelector(
                             ".modal-button.primary"
                         );
@@ -752,7 +1016,6 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
 
     notificationSwitches.forEach(id => {
-
         const checkbox = document.getElementById(id);
 
         checkbox.addEventListener("change", () => {
@@ -768,7 +1031,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, char => {
-
             const entities = {
                 "&": "&amp;",
                 "<": "&lt;",
@@ -785,8 +1047,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // 初期処理
     // ==============================
 
-    // プロフィールと利用駅を取得
     loadProfile();
     loadStation();
+    loadCommuterPass();
 
 });

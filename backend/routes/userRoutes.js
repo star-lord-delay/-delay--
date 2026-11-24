@@ -14,6 +14,11 @@ router.get('/me', controller.getMe);
 // ログイン中のユーザー情報更新
 router.patch('/me', controller.updateMe);
 
+// ログイン中のユーザーの定期券情報
+router.get('/me/commuter-passes', controller.getMyCommuterPass);
+router.put('/me/commuter-passes', controller.saveMyCommuterPass);
+router.delete('/me/commuter-passes', controller.deleteMyCommuterPass);
+
 // ユーザー情報取得
 router.get('/:userId', controller.getUser);
 
@@ -22,8 +27,5 @@ router.get('/:userId/stations', controller.getStations);
 
 // ユーザーの通学駅追加
 router.post('/:userId/stations', controller.addStation);
-
-// ユーザーの定期券取得
-router.get('/:userId/commuter-passes', controller.getCommuterPasses);
 
 module.exports = router;
