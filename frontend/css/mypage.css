@@ -1,0 +1,562 @@
+
+/* ==============================
+   基本設定
+============================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    max-width: 480px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding-bottom: 80px;
+    font-family: "Helvetica Neue", Arial, "Noto Sans JP", sans-serif;
+    background: #f8f8ff;
+    color: #222;
+}
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* ==============================
+   ヘッダー
+============================== */
+
+.header {
+    background: #4169e1;
+    color: #fff;
+    padding: 20px 16px;
+}
+
+.header__content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.header__title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header__title {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.header__tag {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+/* ==============================
+   メイン
+============================== */
+
+.main {
+    padding: 20px 16px 24px;
+}
+
+.page-heading {
+    margin-bottom: 20px;
+}
+
+.page-heading h2 {
+    font-size: 22px;
+    margin-bottom: 6px;
+}
+
+.page-heading p {
+    color: #777;
+    font-size: 13px;
+}
+
+/* ==============================
+   プロフィール
+============================== */
+
+.profile-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: #fff;
+    padding: 18px 16px;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    margin-bottom: 24px;
+}
+
+.profile-icon {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #e8efff;
+    color: #4169e1;
+}
+
+.profile-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+.profile-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.profile-label {
+    font-size: 11px;
+    color: #888;
+}
+
+.profile-info h3 {
+    font-size: 16px;
+    margin: 3px 0;
+}
+
+.profile-info p {
+    font-size: 12px;
+    color: #888;
+    overflow-wrap: anywhere;
+}
+
+.edit-button {
+    border: 1px solid #4169e1;
+    background: #fff;
+    color: #4169e1;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* ==============================
+   各設定セクション
+============================== */
+
+.setting-section {
+    margin-bottom: 24px;
+}
+
+.section-title {
+    font-size: 15px;
+    margin-bottom: 10px;
+    padding-left: 3px;
+}
+
+.setting-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 4px 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.setting-item {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.setting-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.setting-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.setting-icon.blue {
+    color: #4169e1;
+    background: #eaf0ff;
+}
+
+.setting-icon.green {
+    color: #20a36b;
+    background: #e5f7ee;
+}
+
+.setting-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.setting-label {
+    font-size: 12px;
+    color: #888;
+}
+
+.setting-content strong {
+    font-size: 14px;
+}
+
+.text-button {
+    border: none;
+    background: transparent;
+    color: #4169e1;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 10px 4px;
+}
+
+.item-divider {
+    height: 1px;
+    background: #eeeeee;
+}
+
+/* ==============================
+   メニュー
+============================== */
+
+.menu-item {
+    width: 100%;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    color: #222;
+}
+
+.menu-icon {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+}
+
+.menu-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.menu-text {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.arrow {
+    color: #aaa;
+    font-size: 25px;
+    line-height: 1;
+}
+
+.menu-item:active {
+    background: #f8faff;
+}
+
+/* ==============================
+   通知設定スイッチ
+============================== */
+
+.toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px 0;
+}
+
+.toggle-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.toggle-content strong {
+    font-size: 13px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.toggle-content p {
+    font-size: 11px;
+    color: #888;
+    line-height: 1.5;
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 25px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.switch-slider {
+    position: absolute;
+    inset: 0;
+    background: #ccc;
+    border-radius: 20px;
+    transition: 0.2s;
+}
+
+.switch-slider::before {
+    position: absolute;
+    content: "";
+    width: 19px;
+    height: 19px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.2s;
+}
+
+.switch input:checked + .switch-slider {
+    background: #4169e1;
+}
+
+.switch input:checked + .switch-slider::before {
+    transform: translateX(19px);
+}
+
+/* ==============================
+   ログアウト
+============================== */
+
+.logout-button {
+    display: block;
+    width: 100%;
+    margin-top: 28px;
+    padding: 14px;
+    border: 1px solid #e57373;
+    border-radius: 12px;
+    background: #fff;
+    color: #e05252;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.logout-button:active {
+    background: #fff5f5;
+}
+
+.app-version {
+    text-align: center;
+    font-size: 11px;
+    color: #aaa;
+    margin-top: 20px;
+}
+
+/* ==============================
+   モーダル
+============================== */
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.modal__content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.modal__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.modal__header h3 {
+    font-size: 18px;
+}
+
+.modal__close {
+    border: none;
+    background: transparent;
+    font-size: 27px;
+    color: #888;
+    line-height: 1;
+}
+
+.modal__body {
+    font-size: 14px;
+}
+
+.modal__footer {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.modal-input-group {
+    margin-bottom: 15px;
+}
+
+.modal-input-group label {
+    display: block;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 7px;
+}
+
+.modal-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.modal-input:focus {
+    border-color: #4169e1;
+}
+
+.modal-button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.modal-button.primary {
+    background: #4169e1;
+    color: #fff;
+}
+
+.modal-button.secondary {
+    background: #eee;
+    color: #555;
+}
+
+.modal-message {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.modal-select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+}
+
+/* ==============================
+   下部ナビゲーション
+============================== */
+
+.bottom__nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    height: 60px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #fff;
+    border-top: 1px solid #e0e0e0;
+    z-index: 100;
+}
+
+.nav__item {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #9ca3af;
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.nav__item svg {
+    width: 24px;
+    height: 24px;
+}
+
+.nav__item.active {
+    color: #4169e1;
+}
+
+/* ==============================
+   小さい画面への対応
+============================== */
+
+@media (max-width: 360px) {
+    .main {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .profile-card {
+        gap: 9px;
+        padding: 15px 12px;
+    }
+
+    .profile-info h3 {
+        font-size: 14px;
+    }
+
+    .toggle-content strong {
+        font-size: 12px;
+    }
+}
