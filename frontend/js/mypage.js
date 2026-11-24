@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // API設定
     // ==============================
 
-    // ログイン時に使用したホスト名と統一すること
+    // ホーム画面・ログイン処理と同じホスト名に統一
     const API_BASE_URL = "http://127.0.0.1:3000/api";
 
     // ==============================
@@ -16,8 +16,39 @@ document.addEventListener("DOMContentLoaded", () => {
         user_id: null,
         name: "",
         email: "",
-        station: "土浦駅",
+        station: "土浦",
         commuterPass: "未登録"
+    };
+
+    // ==============================
+    // 利用駅一覧
+    // ==============================
+
+    const stationData = {
+        "常磐線（取手・土浦方面）": [
+            "赤塚", "内原", "友部", "羽鳥", "石岡",
+            "高浜", "神立", "土浦", "荒川沖",
+            "ひたち野うしく", "牛久", "龍ケ崎市",
+            "藤代", "取手"
+        ],
+
+        "常磐線（勝田・日立方面）": [
+            "勝田", "佐和", "東海", "大甕", "常陸多賀",
+            "日立", "小木津", "十王", "高萩",
+            "南中郷", "磯原", "大津港"
+        ],
+
+        "水郡線（常陸大宮・大子方面）": [
+            "常陸青柳", "常陸津田", "後台", "下菅谷",
+            "中菅谷", "上菅谷", "常陸鴻巣", "瓜連",
+            "静", "常陸大宮", "玉川村", "野上原",
+            "山方宿", "中舟生", "下小川", "西金",
+            "上小川", "袋田", "常陸大子", "下野宮"
+        ],
+
+        "水郡線（常陸太田方面）": [
+            "南酒出", "額田", "河合", "谷河原", "常陸太田"
+        ]
     };
 
     // ==============================
@@ -32,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const modalOverlay = document.getElementById("modalOverlay");
 
     // ==============================
-    // APIエラー処理
+    // APIレスポンス処理
     // ==============================
 
     async function handleApiResponse(response) {
@@ -62,7 +93,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==============================
 
     async function loadProfile() {
-
         try {
             console.log("プロフィール情報を取得しています...");
 
@@ -75,34 +105,25 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             const result = await handleApiResponse(response);
-
             const user = result.data;
 
             if (!user) {
                 throw new Error("ユーザー情報が取得できませんでした。");
             }
 
-            // ユーザーデータを更新
             userData.user_id = user.user_id;
             userData.name = user.user_name || "";
             userData.email = user.email || "";
 
-            // 画面に反映
-            const profileName = document.getElementById("profileName");
-            const profileEmail = document.getElementById("profileEmail");
+            document.getElementById("profileName").textContent =
+                userData.name || "未設定";
 
-            if (profileName) {
-                profileName.textContent = userData.name || "未設定";
-            }
-
-            if (profileEmail) {
-                profileEmail.textContent = userData.email || "未登録";
-            }
+            document.getElementById("profileEmail").textContent =
+                userData.email || "未登録";
 
             console.log("プロフィール取得成功", userData);
 
         } catch (error) {
-
             console.error("プロフィール取得エラー:", error);
 
             alert(
@@ -113,11 +134,78 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==============================
+    // 利用駅取得
+    // ==============================
+
+    async function loadStation() {
+        try {
+            console.log("利用駅情報を取得しています...");
+
+            const response = await fetch(
+                `${API_BASE_URL}/user/station`,
+                {
+                    method: "GET",
+                    credentials: "include"
+                }
+            );
+
+            const result = await handleApiResponse(response);
+
+            // APIから返された駅名を取得
+            const station =
+                result.stationName ||
+                result.station_name ||
+                result.station ||
+                "土浦";
+
+            // データを更新
+            userData.station = station.replace(/駅$/, "");
+
+            // 画面に反映
+            document.getElementById("stationName").textContent =
+                `${userData.station}駅`;
+
+            console.log("利用駅取得成功:", userData.station);
+
+        } catch (error) {
+            console.error("利用駅取得エラー:", error);
+
+            alert(
+                "利用駅情報を取得できませんでした。\n\n" +
+                error.message
+            );
+        }
+    }
+
+    // ==============================
+    // 利用駅保存
+    // ==============================
+
+    async function saveStation(station) {
+        const response = await fetch(
+            `${API_BASE_URL}/user/station`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    station: station
+                })
+            }
+        );
+
+        const result = await handleApiResponse(response);
+
+        return result;
+    }
+
+    // ==============================
     // プロフィール更新
     // ==============================
 
     async function updateProfile(name) {
-
         const response = await fetch(
             `${API_BASE_URL}/users/me`,
             {
@@ -132,9 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
-        const result = await handleApiResponse(response);
-
-        return result;
+        return await handleApiResponse(response);
     }
 
     // ==============================
@@ -142,28 +228,23 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==============================
 
     function openModal(title, body, buttons = []) {
-
         modalTitle.textContent = title;
         modalBody.innerHTML = body;
         modalFooter.innerHTML = "";
 
         buttons.forEach(button => {
-
             const btn = document.createElement("button");
 
             btn.className = `modal-button ${button.type || "secondary"}`;
             btn.textContent = button.text;
 
             btn.addEventListener("click", () => {
-
                 if (button.action) {
                     button.action();
                 }
-
             });
 
             modalFooter.appendChild(btn);
-
         });
 
         modal.classList.add("active");
@@ -188,11 +269,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "プロフィール編集",
-
             `
                 <div class="modal-input-group">
                     <label for="editName">氏名</label>
-
                     <input
                         type="text"
                         id="editName"
@@ -202,7 +281,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     >
                 </div>
             `,
-
             [
                 {
                     text: "キャンセル",
@@ -212,9 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 {
                     text: "保存",
                     type: "primary",
-
                     action: async () => {
-
                         const nameInput = document.getElementById("editName");
                         const name = nameInput.value.trim();
 
@@ -227,19 +303,13 @@ document.addEventListener("DOMContentLoaded", () => {
                             ".modal-button.primary"
                         );
 
-                        if (saveButton.disabled) {
-                            return;
-                        }
+                        if (saveButton.disabled) return;
 
                         try {
-
                             saveButton.disabled = true;
                             saveButton.textContent = "保存中...";
 
-                            // DBに氏名を保存
                             const result = await updateProfile(name);
-
-                            // APIから返された更新後の情報を反映
                             const updatedUser = result.data;
 
                             userData.name =
@@ -249,7 +319,6 @@ document.addEventListener("DOMContentLoaded", () => {
                                 userData.user_id = updatedUser.user_id;
                             }
 
-                            // 画面に反映
                             document.getElementById("profileName").textContent =
                                 userData.name;
 
@@ -257,10 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             alert("プロフィールを更新しました。");
 
-                            console.log("プロフィール更新成功:", result);
-
                         } catch (error) {
-
                             console.error("プロフィール更新エラー:", error);
 
                             alert(
@@ -271,12 +337,10 @@ document.addEventListener("DOMContentLoaded", () => {
                             saveButton.disabled = false;
                             saveButton.textContent = "保存";
                         }
-
                     }
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -285,37 +349,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("editStationBtn").addEventListener("click", () => {
 
-        const stations = [
-            "土浦駅",
-            "荒川沖駅",
-            "ひたち野うしく駅",
-            "牛久駅",
-            "龍ケ崎市駅",
-            "取手駅",
-            "赤塚駅",
-            "勝田駅",
-            "日立駅",
-            "後台駅",
-            "常陸津田駅",
-            "常陸青柳駅",
-            "常陸大宮駅",
-            "常陸太田駅"
-        ];
+        // 路線ごとに選択肢を作成
+        const options = Object.entries(stationData).map(
+            ([lineName, stations]) => {
 
-        const options = stations.map(station => {
+                const stationOptions = stations.map(station => {
+                    const selected =
+                        userData.station === station ? "selected" : "";
 
-            return `
-                <option value="${escapeHTML(station)}"
-                    ${userData.station === station ? "selected" : ""}>
-                    ${escapeHTML(station)}
-                </option>
-            `;
+                    return `
+                        <option value="${escapeHTML(station)}" ${selected}>
+                            ${escapeHTML(station)}駅
+                        </option>
+                    `;
+                }).join("");
 
-        }).join("");
+                return `
+                    <optgroup label="${escapeHTML(lineName)}">
+                        ${stationOptions}
+                    </optgroup>
+                `;
+            }
+        ).join("");
 
         openModal(
             "利用駅の変更",
-
             `
                 <p class="modal-message">
                     通学で利用する駅を選択してください。
@@ -327,7 +385,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     ${options}
                 </select>
             `,
-
             [
                 {
                     text: "キャンセル",
@@ -337,24 +394,56 @@ document.addEventListener("DOMContentLoaded", () => {
                 {
                     text: "変更する",
                     type: "primary",
-                    action: () => {
+                    action: async () => {
 
-                        const station =
-                            document.getElementById("stationSelect").value;
+                        const stationSelect =
+                            document.getElementById("stationSelect");
 
-                        userData.station = station;
+                        const station = stationSelect.value;
 
-                        document.getElementById("stationName").textContent =
-                            station;
+                        const saveButton = modalFooter.querySelector(
+                            ".modal-button.primary"
+                        );
 
-                        closeModal();
+                        if (saveButton.disabled) return;
 
-                        alert("利用駅を変更しました。");
+                        try {
+                            saveButton.disabled = true;
+                            saveButton.textContent = "保存中...";
+
+                            console.log("利用駅を保存しています:", station);
+
+                            // MySQLに利用駅を保存
+                            const result = await saveStation(station);
+
+                            // 保存成功後に画面を更新
+                            userData.station =
+                                (result.station || station).replace(/駅$/, "");
+
+                            document.getElementById("stationName").textContent =
+                                `${userData.station}駅`;
+
+                            closeModal();
+
+                            alert("利用駅を変更しました。");
+
+                            console.log("利用駅保存成功:", result);
+
+                        } catch (error) {
+                            console.error("利用駅保存エラー:", error);
+
+                            alert(
+                                "利用駅の変更に失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            saveButton.disabled = false;
+                            saveButton.textContent = "変更する";
+                        }
                     }
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -365,14 +454,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "定期券情報",
-
             `
                 <p class="modal-message">
                     現在、定期券情報は登録されていません。<br>
                     定期券情報の登録機能は今後実装予定です。
                 </p>
             `,
-
             [
                 {
                     text: "閉じる",
@@ -381,7 +468,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -392,11 +478,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "メールアドレス変更",
-
             `
                 <div class="modal-input-group">
                     <label>現在のメールアドレス</label>
-
                     <input
                         type="email"
                         class="modal-input"
@@ -407,7 +491,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="modal-input-group">
                     <label for="newEmail">新しいメールアドレス</label>
-
                     <input
                         type="email"
                         id="newEmail"
@@ -416,7 +499,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     >
                 </div>
             `,
-
             [
                 {
                     text: "キャンセル",
@@ -450,12 +532,10 @@ document.addEventListener("DOMContentLoaded", () => {
                             "画面上のメールアドレスを変更しました。\n" +
                             "DBへの保存機能は今後実装予定です。"
                         );
-
                     }
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -466,11 +546,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "パスワード変更",
-
             `
                 <div class="modal-input-group">
                     <label for="currentPassword">現在のパスワード</label>
-
                     <input
                         type="password"
                         id="currentPassword"
@@ -481,7 +559,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="modal-input-group">
                     <label for="newPassword">新しいパスワード</label>
-
                     <input
                         type="password"
                         id="newPassword"
@@ -494,7 +571,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     パスワード変更機能は今後実装予定です。
                 </p>
             `,
-
             [
                 {
                     text: "閉じる",
@@ -503,7 +579,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -514,14 +589,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "アプリ設定",
-
             `
                 <p class="modal-message">
                     アプリの各種設定を管理する画面です。<br><br>
                     現在は表示のみの仮画面です。
                 </p>
             `,
-
             [
                 {
                     text: "閉じる",
@@ -530,7 +603,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -541,14 +613,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "ヘルプ・お問い合わせ",
-
             `
                 <p class="modal-message">
                     安心通学ナビの使い方やお問い合わせに関するページです。<br><br>
                     お問い合わせ機能は今後実装予定です。
                 </p>
             `,
-
             [
                 {
                     text: "閉じる",
@@ -557,7 +627,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
-
     });
 
     // ==============================
@@ -568,11 +637,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openModal(
             "緊急連絡先",
-
             `
                 <div class="modal-input-group">
                     <label for="emergencyName">連絡先の名前</label>
-
                     <input
                         type="text"
                         id="emergencyName"
@@ -583,7 +650,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <div class="modal-input-group">
                     <label for="emergencyPhone">電話番号</label>
-
                     <input
                         type="tel"
                         id="emergencyPhone"
@@ -596,7 +662,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     緊急連絡先の保存機能は今後実装予定です。
                 </p>
             `,
-
             [
                 {
                     text: "閉じる",
@@ -605,12 +670,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
-
     });
 
     // ==============================
     // ログアウト
     // ==============================
+
     document.getElementById("logoutBtn").addEventListener("click", () => {
 
         openModal(
@@ -635,18 +700,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             ".modal-button.primary"
                         );
 
-                        if (logoutButton.disabled) {
-                            return;
-                        }
+                        if (logoutButton.disabled) return;
 
                         try {
-                            // 二重送信防止
                             logoutButton.disabled = true;
                             logoutButton.textContent = "ログアウト中...";
 
                             console.log("ログアウト処理を開始します...");
 
-                            // バックエンドにログアウトを要求
                             const response = await fetch(
                                 `${API_BASE_URL}/auth/logout`,
                                 {
@@ -659,14 +720,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
                             console.log("ログアウト成功:", result);
 
-                            // モーダルを閉じる
                             closeModal();
 
-                            // トップページへ移動
                             window.location.href = "top.html";
 
                         } catch (error) {
-
                             console.error("ログアウトエラー:", error);
 
                             alert(
@@ -674,7 +732,6 @@ document.addEventListener("DOMContentLoaded", () => {
                                 error.message
                             );
 
-                            // 再度操作できるようにする
                             logoutButton.disabled = false;
                             logoutButton.textContent = "ログアウト";
                         }
@@ -699,13 +756,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const checkbox = document.getElementById(id);
 
         checkbox.addEventListener("change", () => {
-
             console.log(
                 `${id}: ${checkbox.checked ? "ON" : "OFF"}`
             );
-
         });
-
     });
 
     // ==============================
@@ -713,7 +767,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // ==============================
 
     function escapeHTML(value) {
-
         return String(value).replace(/[&<>"']/g, char => {
 
             const entities = {
@@ -725,16 +778,15 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             return entities[char];
-
         });
-
     }
 
     // ==============================
     // 初期処理
     // ==============================
 
-    // マイページを開いたときにプロフィールを取得
+    // プロフィールと利用駅を取得
     loadProfile();
+    loadStation();
 
 });
