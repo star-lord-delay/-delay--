@@ -5,7 +5,7 @@ if ("Notification" in window && Notification.permission === "default") {
 
 const stationData = {
     "常磐線（取手・土浦方面）": [
-        "赤塚", "内原", "友部", "羽鳥", "石岡", "高浜", "神立", "土浦", "荒川沖", "ひたち野うしく", "牛久", "龍ヶ崎", "藤代", "取手"
+        "赤塚", "内原", "友部", "羽鳥", "石岡", "高浜", "神立", "土浦", "荒川沖", "ひたち野うしく", "牛久", "龍ケ崎市", "藤代", "取手"
     ],
     "常磐線（勝田・日立方面）": [
         "勝田", "佐和", "東海", "大甕", "常陸多賀", "日立", "小木津", "十王", "高萩", "南中郷", "磯原", "大津港"
@@ -208,28 +208,34 @@ async function updateApp(stationName) {
     let failedApi = 'train';
 
     try {
-        // 遅延情報取得
+        // 各路線ごとの遅延テストを適用
         const isSuigun = stationData["水郡線（常陸大宮・大子方面）"].includes(stationName) || stationData["水郡線（常陸太田方面）"].includes(stationName);
         const isMito = stationData["水戸線（笠間・下館方面）"]?.includes(stationName);
+        const routeType = isSuigun ? 'suigun' : (isMito ? 'mito' : 'joban');
+
+        // 路線ごとの個別テスト設定を優先し、なければ全体の TEST_MODE_DELAY を使う
+        const routeTestDelay = (typeof TEST_MODE_ROUTE_DELAYS !== 'undefined' && TEST_MODE_ROUTE_DELAYS[routeType] !== null)
+            ? TEST_MODE_ROUTE_DELAYS[routeType]
+            : TEST_MODE_DELAY;
         let trainData = { delayMinutes: 0 };
 
         if (isSuigun) {
-            const fetchUrl = TEST_MODE_DELAY !== null 
-                ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` 
+            const fetchUrl = routeTestDelay !== null 
+                ? `${API_BASE_URL}/suigun-status?testDelay=${routeTestDelay}` 
                 : `${API_BASE_URL}/suigun-status`;
             const suigunRes = await fetch(fetchUrl);
             if (!suigunRes.ok) throw new Error("水郡線遅延情報の取得に失敗しました");
             trainData = await suigunRes.json();
         } else if (isMito) {
-            const fetchUrl = TEST_MODE_DELAY !== null
-                ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` 
+            const fetchUrl = routeTestDelay !== null
+                ? `${API_BASE_URL}/mito-status?testDelay=${routeTestDelay}` 
                 : `${API_BASE_URL}/mito-status`;
             const mitoRes = await fetch(fetchUrl);
             if (!mitoRes.ok) throw new Error("水戸線遅延情報の取得に失敗しました");
             trainData = await mitoRes.json();
         } else {
-            const fetchUrl = TEST_MODE_DELAY !== null 
-                ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${TEST_MODE_DELAY}` 
+            const fetchUrl = routeTestDelay !== null 
+                ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${routeTestDelay}` 
                 : `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}`;
             const trainRes = await fetch(fetchUrl);
             if (!trainRes.ok) throw new Error("常磐線の遅延情報の取得に失敗しました");

@@ -44,17 +44,21 @@ async function fetchRouteStatuses() {
         let timetableHTML = '';
 
         try {
+            // 路線ごとの個別設定を優先し、なければ全体の TEST_MODE_DELAY を使う
+            const routeTestDelay = (typeof TEST_MODE_ROUTE_DELAYS !== 'undefined' && TEST_MODE_ROUTE_DELAYS[route.type] !== null)
+                ? TEST_MODE_ROUTE_DELAYS[route.type]
+                : TEST_MODE_DELAY;
             let fetchUrl = '';
 
             if (route.type === 'suigun') {
                 // 水郡線
-                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/suigun-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/suigun-status`;
+                fetchUrl = routeTestDelay !== null ? `${API_BASE_URL}/suigun-status?testDelay=${routeTestDelay}` : `${API_BASE_URL}/suigun-status`;
             } else if (route.type === 'mito') {
                 // 水戸線
-                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/mito-status?testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/mito-status`;
+                fetchUrl = routeTestDelay !== null ? `${API_BASE_URL}/mito-status?testDelay=${routeTestDelay}` : `${API_BASE_URL}/mito-status`;
             } else {
                 // 常磐線
-                fetchUrl = TEST_MODE_DELAY !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${TEST_MODE_DELAY}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`;
+                fetchUrl = routeTestDelay !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}&testDelay=${routeTestDelay}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(route.repStation)}`;
             }
 
             const res = await fetch(fetchUrl);
@@ -170,10 +174,10 @@ async function fetchRouteStatuses() {
             </div>
 
             <div class="route-details">
-                <!-- ★変更：クリックで openStationModal 関数を呼び出し、モーダルを開く -->
+                <!--クリックで openStationModal 関数を呼び出し、モーダルを開く -->
                 <button class="station-select-btn" onclick="openStationModal('${route.id}', '${route.repStation}', ${delayMinutes}, this)">
                     <span class="selected-station-name">${route.repStation}駅からの時刻表</span>
-                    <span>▼ 駅を変更</span>
+                    <span>駅を変更</span>
                 </button>
                 <ul class="timetable-list">
                     ${timetableHTML}
@@ -200,7 +204,7 @@ let currentTargetButton = null; // 現在のモーダルを開いたボタンを
 // 対象の駅のモーダルを開く
 function openStationModal(routeId, currentStation, delayMinutes, buttonElement) {
     const modal = document.getElementById('stationModal');
-    const listContainer = document.getElementById('modalStationList'); // ★ 正しく 'modalStationList' に変更！
+    const listContainer = document.getElementById('modalStationList');
     currentTargetButton = buttonElement; // 現在のボタンを保持
 
     // 対象の路線の駅リストを取得
