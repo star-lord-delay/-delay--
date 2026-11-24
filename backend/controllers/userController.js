@@ -1,83 +1,274 @@
-// 利用駅設定、定期券管理
+
+// 利用駅設定、定期券管理、プロフィール管理
+
 const User = require('../models/User');
 const UserStation = require('../models/UserStation');
 const CommuterPass = require('../models/CommuterPass');
 
-exports.getUser = async (req, res) => {
-  try {
-    const user = await User.findById(req.params.userId);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'ユーザーが見つかりません。' });
+// ========================================
+// ログイン中のユーザー情報を取得
+// GET /api/users/me
+// ========================================
+
+exports.getMe = async (req, res) => {
+    try {
+        // ログイン確認
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        // セッションからユーザーIDを取得
+        const userId = req.session.user.user_id;
+
+        // DBからユーザー情報を取得
+        const user = await User.findProfileById(userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'ユーザーが見つかりません。'
+            });
+        }
+
+        return res.json({
+            success: true,
+            data: user
+        });
+
+    } catch (error) {
+        console.error('プロフィール取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'プロフィール情報の取得に失敗しました。'
+        });
     }
-    delete user.password_hash;
-    res.json({ success: true, data: user });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
 };
+
+
+// ========================================
+// ログイン中のユーザー情報を更新
+// PATCH /api/users/me
+// ========================================
+
+exports.updateMe = async (req, res) => {
+    try {
+        // ログイン確認
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        // 変更する氏名
+        const { user_name } = req.body;
+
+        // 入力チェック
+        if (
+            typeof user_name !== 'string' ||
+            !user_name.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: '氏名を入力してください。'
+            });
+        }
+
+        const name = user_name.trim();
+
+        if (name.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: '氏名は100文字以内で入力してください。'
+            });
+        }
+
+        // セッションからユーザーIDを取得
+        const userId = req.session.user.user_id;
+
+        // DBの氏名を更新
+        await User.updateName(userId, name);
+
+        // セッション内のユーザー名も更新
+        req.session.user.user_name = name;
+
+        return res.json({
+            success: true,
+            message: 'プロフィールを更新しました。',
+            data: {
+                user_id: userId,
+                user_name: name
+            }
+        });
+
+    } catch (error) {
+        console.error('プロフィール更新エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'プロフィールの更新に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// ユーザー情報取得
+// GET /api/users/:userId
+// ========================================
+
+exports.getUser = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'ユーザーが見つかりません。'
+            });
+        }
+
+        delete user.password_hash;
+
+        res.json({
+            success: true,
+            data: user
+        });
+
+    } catch (error) {
+        console.error('ユーザー情報取得エラー:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'ユーザー情報の取得に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// ユーザーの通学駅取得
+// GET /api/users/:userId/stations
+// ========================================
 
 exports.getStations = async (req, res) => {
-  try {
-    res.json({ success: true, data: await UserStation.findByUserId(req.params.userId) });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
+    try {
+        res.json({
+            success: true,
+            data: await UserStation.findByUserId(req.params.userId)
+        });
+
+    } catch (error) {
+        console.error('通学駅取得エラー:', error);
+
+        res.status(500).json({
+            success: false,
+            message: '通学駅の取得に失敗しました。'
+        });
+    }
 };
+
+
+// ========================================
+// ユーザーの通学駅追加
+// POST /api/users/:userId/stations
+// ========================================
 
 exports.addStation = async (req, res) => {
-  try {
-    const { stationId } = req.body;
-    if (!stationId) {
-      return res.status(400).json({ success: false, message: 'stationId は必須です。' });
+    try {
+        const { stationId } = req.body;
+
+        if (!stationId) {
+            return res.status(400).json({
+                success: false,
+                message: 'stationId は必須です。'
+            });
+        }
+
+        const userStationId = await UserStation.add(
+            req.params.userId,
+            stationId
+        );
+
+        res.status(201).json({
+            success: true,
+            data: { userStationId }
+        });
+
+    } catch (error) {
+        console.error('通学駅追加エラー:', error);
+
+        res.status(500).json({
+            success: false,
+            message: '通学駅の追加に失敗しました。'
+        });
     }
-    const userStationId = await UserStation.add(req.params.userId, stationId);
-    res.status(201).json({ success: true, data: { userStationId } });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
 };
+
+
+// ========================================
+// ユーザーの定期券取得
+// GET /api/users/:userId/commuter-passes
+// ========================================
 
 exports.getCommuterPasses = async (req, res) => {
-  try {
-    res.json({
-      success: true,
-      data: await CommuterPass.findByUserId(req.params.userId)
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
+    try {
+        res.json({
+            success: true,
+            data: await CommuterPass.findByUserId(req.params.userId)
+        });
+
+    } catch (error) {
+        console.error('定期券取得エラー:', error);
+
+        res.status(500).json({
+            success: false,
+            message: '定期券情報の取得に失敗しました。'
+        });
+    }
 };
 
 
+// ========================================
 // 管理者：学生一覧取得
+// GET /api/users/admin/students
+// ========================================
+
 exports.getStudents = async (req, res) => {
-  try {
-    // セッション確認用
-console.log('学生一覧APIのセッション:', req.session);
-console.log('ログインユーザー:', req.session.user);
-console.log('学生一覧APIのセッションID:', req.sessionID);
-    // 管理者かどうか確認
-    if (!req.session.user || Number(req.session.user.role_id) !== 2) {
-      return res.status(403).json({
-        success: false,
-        message: '管理者のみ利用できます。'
-      });
+    try {
+        console.log('学生一覧APIのセッション:', req.session);
+        console.log('ログインユーザー:', req.session.user);
+        console.log('学生一覧APIのセッションID:', req.sessionID);
+
+        // 管理者かどうか確認
+        if (
+            !req.session.user ||
+            Number(req.session.user.role_id) !== 2
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: '管理者のみ利用できます。'
+            });
+        }
+
+        // 学生一覧を取得
+        const students = await User.findAllStudents();
+
+        return res.json({
+            success: true,
+            data: students
+        });
+
+    } catch (error) {
+        console.error('学生一覧取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '学生一覧の取得に失敗しました。'
+        });
     }
-
-    // 学生一覧を取得
-    const students = await User.findAllStudents();
-
-    return res.json({
-      success: true,
-      data: students
-    });
-
-  } catch (error) {
-    console.error('学生一覧取得エラー:', error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: '学生一覧の取得に失敗しました。'
-    });
-  }
 };

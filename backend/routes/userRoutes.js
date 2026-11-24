@@ -8,6 +8,12 @@ const router = express.Router();
 // 必ず /:userId より先に書く
 router.get('/admin/students', controller.getStudents);
 
+// ログイン中のユーザー情報取得
+router.get('/me', controller.getMe);
+
+// ログイン中のユーザー情報更新
+router.patch('/me', controller.updateMe);
+
 // ユーザー情報取得
 router.get('/:userId', controller.getUser);
 
