@@ -740,10 +740,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // メールアドレス変更
     // ==============================
 
+
     document.getElementById("emailBtn").addEventListener("click", () => {
+
 
         openModal(
             "メールアドレス変更",
+
+
             `
                 <div class="modal-input-group">
                     <label>現在のメールアドレス</label>
@@ -755,6 +759,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     >
                 </div>
 
+
                 <div class="modal-input-group">
                     <label for="newEmail">新しいメールアドレス</label>
                     <input
@@ -764,7 +769,20 @@ document.addEventListener("DOMContentLoaded", () => {
                         placeholder="新しいメールアドレスを入力"
                     >
                 </div>
+
+
+                <div class="modal-input-group">
+                    <label for="emailCurrentPassword">現在のパスワード</label>
+                    <input
+                        type="password"
+                        id="emailCurrentPassword"
+                        class="modal-input"
+                        placeholder="本人確認のため入力してください"
+                    >
+                </div>
             `,
+
+
             [
                 {
                     text: "キャンセル",
@@ -774,43 +792,112 @@ document.addEventListener("DOMContentLoaded", () => {
                 {
                     text: "変更する",
                     type: "primary",
-                    action: () => {
-                        const email =
-                            document.getElementById("newEmail").value.trim();
 
-                        if (
-                            !email ||
-                            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-                        ) {
+
+                    action: async () => {
+
+
+                        const email = document.getElementById("newEmail").value.trim();
+                        const currentPassword = document.getElementById("emailCurrentPassword").value;
+
+
+                        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                             alert("正しいメールアドレスを入力してください。");
                             return;
                         }
 
-                        userData.email = email;
 
-                        document.getElementById("profileEmail").textContent =
-                            email;
+                        if (!currentPassword) {
+                            alert("現在のパスワードを入力してください。");
+                            return;
+                        }
 
-                        closeModal();
 
-                        alert(
-                            "画面上のメールアドレスを変更しました。\n" +
-                            "DBへの保存機能は今後実装予定です。"
-                        );
+                        const saveButton = modalFooter.querySelector(".modal-button.primary");
+
+
+                        if (saveButton.disabled) return;
+
+
+                        try {
+                            saveButton.disabled = true;
+                            saveButton.textContent = "変更中...";
+
+
+                            const response = await fetch(
+                                `${API_BASE_URL}/auth/change-email`,
+                                {
+                                    method: "PATCH",
+                                    credentials: "include",
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+                                    body: JSON.stringify({
+                                        newEmail: email,
+                                        currentPassword: currentPassword
+                                    })
+                                }
+                            );
+
+
+                            const result = await handleApiResponse(response);
+
+
+                            // 更新されたメールアドレスを画面に反映
+                            userData.email = result.email || email;
+
+
+                            document.getElementById("profileEmail").textContent =
+                                userData.email;
+
+
+                            closeModal();
+
+
+                            alert("メールアドレスを変更しました。\n次回から新しいメールアドレスでログインしてください。");
+
+
+                            console.log("メールアドレス変更成功:", result);
+
+
+                        } catch (error) {
+
+
+                            console.error("メールアドレス変更エラー:", error);
+
+
+                            alert(
+                                "メールアドレスの変更に失敗しました。\n\n" +
+                                error.message
+                            );
+
+
+                            saveButton.disabled = false;
+                            saveButton.textContent = "変更する";
+                        }
                     }
                 }
             ]
         );
+
+
     });
+
+
+
 
     // ==============================
     // パスワード変更
     // ==============================
 
+
     document.getElementById("passwordBtn").addEventListener("click", () => {
+
 
         openModal(
             "パスワード変更",
+
+
             `
                 <div class="modal-input-group">
                     <label for="currentPassword">現在のパスワード</label>
@@ -822,29 +909,139 @@ document.addEventListener("DOMContentLoaded", () => {
                     >
                 </div>
 
+
                 <div class="modal-input-group">
                     <label for="newPassword">新しいパスワード</label>
                     <input
                         type="password"
                         id="newPassword"
                         class="modal-input"
-                        placeholder="新しいパスワード"
+                        placeholder="8文字以上で入力"
                     >
                 </div>
 
-                <p class="modal-message">
-                    パスワード変更機能は今後実装予定です。
-                </p>
+
+                <div class="modal-input-group">
+                    <label for="confirmPassword">新しいパスワード（確認）</label>
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        class="modal-input"
+                        placeholder="もう一度入力"
+                    >
+                </div>
             `,
+
+
             [
                 {
-                    text: "閉じる",
-                    type: "primary",
+                    text: "キャンセル",
+                    type: "secondary",
                     action: closeModal
+                },
+                {
+                    text: "変更する",
+                    type: "primary",
+
+
+                    action: async () => {
+
+
+                        const currentPassword =
+                            document.getElementById("currentPassword").value;
+
+
+                        const newPassword =
+                            document.getElementById("newPassword").value;
+
+
+                        const confirmPassword =
+                            document.getElementById("confirmPassword").value;
+
+
+                        if (!currentPassword || !newPassword || !confirmPassword) {
+                            alert("すべての項目を入力してください。");
+                            return;
+                        }
+
+
+                        if (newPassword.length < 8) {
+                            alert("新しいパスワードは8文字以上にしてください。");
+                            return;
+                        }
+
+
+                        if (newPassword !== confirmPassword) {
+                            alert("新しいパスワードが一致しません。");
+                            return;
+                        }
+
+
+                        const saveButton = modalFooter.querySelector(".modal-button.primary");
+
+
+                        if (saveButton.disabled) return;
+
+
+                        try {
+                            saveButton.disabled = true;
+                            saveButton.textContent = "変更中...";
+
+
+                            const response = await fetch(
+                                `${API_BASE_URL}/auth/change-password`,
+                                {
+                                    method: "PATCH",
+                                    credentials: "include",
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+                                    body: JSON.stringify({
+                                        currentPassword: currentPassword,
+                                        newPassword: newPassword,
+                                        confirmPassword: confirmPassword
+                                    })
+                                }
+                            );
+
+
+                            const result = await handleApiResponse(response);
+
+
+                            closeModal();
+
+
+                            alert(
+                                "パスワードを変更しました。\n次回から新しいパスワードでログインしてください。"
+                            );
+
+
+                            console.log("パスワード変更成功:", result);
+
+
+                        } catch (error) {
+
+
+                            console.error("パスワード変更エラー:", error);
+
+
+                            alert(
+                                "パスワードの変更に失敗しました。\n\n" +
+                                error.message
+                            );
+
+
+                            saveButton.disabled = false;
+                            saveButton.textContent = "変更する";
+                        }
+                    }
                 }
             ]
         );
+
+
     });
+
 
     // ==============================
     // アプリ設定
