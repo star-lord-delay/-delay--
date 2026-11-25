@@ -4,141 +4,196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>管理者ホーム | 安心通学ナビ</title>
+    <title>ダッシュボード | 管理者システム</title>
+    <link rel="stylesheet" href="../css/admin-home.css">
 </head>
 <body>
+    <div class="admin-layout">
+        <!-- 左サイドバー -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                </div>
+                <div class="sidebar-brand">
+                    <div class="brand-title">管理者システム</div>
+                    <div class="brand-subtitle">遅延情報アプリ</div>
+                </div>
+            </div>
 
-    <h1>安心通学ナビ 管理者画面</h1>
+            <div class="admin-profile-card">
+                <div class="profile-label">ログイン中の管理者</div>
+                <div class="profile-email" id="adminEmail">admin@example.com</div>
+                <div class="profile-role">全管理者</div>
+            </div>
 
-    <p>管理者としてログインしました。</p>
+            <nav class="sidebar-nav">
+                <a href="admin-home.html" class="nav-item active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span>ダッシュボード</span>
+                </a>
 
-    <h2>学生一覧</h2>
+                <a href="admin-notifications.html" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span>お知らせ管理</span>
+                </a>
 
-    <button id="loadStudentsButton">学生一覧を表示</button>
+                <a href="admin-users.html" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>ユーザー管理</span>
+                </a>
 
-    <p id="message"></p>
+                <a href="admin-bus.html" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                        <path d="M3 10h18"></path>
+                        <circle cx="7" cy="19" r="1.5"></circle>
+                        <circle cx="17" cy="19" r="1.5"></circle>
+                    </svg>
+                    <span>スクールバス管理</span>
+                </a>
 
-    <table border="1">
-        <thead>
-            <tr>
-                <th>ユーザーID</th>
-                <th>学生名</th>
-                <th>メールアドレス</th>
-            </tr>
-        </thead>
+                <a href="admin-password.html" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                    </svg>
+                    <span>パスワードリセット</span>
+                </a>
 
-        <tbody id="studentList">
-            <tr>
-                <td colspan="3">学生一覧を表示してください。</td>
-            </tr>
-        </tbody>
-    </table>
+                <a href="admin-settings.html" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>管理者設定</span>
+                </a>
+            </nav>
 
-    <br>
+            <div class="sidebar-footer">
+                <button type="button" class="logout-btn" id="logoutBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    <span>ログアウト</span>
+                </button>
+            </div>
+        </aside>
 
-    <button id="logoutButton">ログアウト</button>
+        <!-- 右メインコンテンツ -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="app-name">安心通学ナビ delay-0</div>
+                    <h1 class="page-title">ダッシュボード</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="status-badge status-active">システム稼働中</span>
+                    <span class="admin-badge" id="adminNameBadge">管理者</span>
+                </div>
+            </header>
 
-    <script>
-        const loadStudentsButton =
-            document.getElementById("loadStudentsButton");
+            <main class="content">
+                <!-- 全体サマリーカード -->
+                <section class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-label">登録ユーザー数</div>
+                        <div class="summary-value" id="totalUsers">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">公開中のお知らせ</div>
+                        <div class="summary-value" id="activeNotifications">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">登録スクールバス便数</div>
+                        <div class="summary-value" id="totalBuses">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">パスワードリセット申請</div>
+                        <div class="summary-value" id="pendingResets">0</div>
+                    </div>
+                </section>
 
-        const studentList =
-            document.getElementById("studentList");
+                <!-- クイックアクセス -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 class="panel-title">管理メニュー</h2>
+                            <p class="panel-desc">各管理画面へ移動してデータを編集できます</p>
+                        </div>
+                    </div>
+                    <div class="quick-grid">
+                        <a href="admin-notifications.html" class="quick-card">
+                            <div class="quick-title">お知らせ管理</div>
+                            <div class="quick-desc">遅延・定期券更新・メンテナンス通知の作成</div>
+                        </a>
+                        <a href="admin-users.html" class="quick-card">
+                            <div class="quick-title">ユーザー管理</div>
+                            <div class="quick-desc">登録済の学生・管理者アカウントの一覧確認と編集</div>
+                        </a>
+                        <a href="admin-bus.html" class="quick-card">
+                            <div class="quick-title">スクールバス管理</div>
+                            <div class="quick-desc">スクールバス運行情報の登録・編集</div>
+                        </a>
+                        <a href="admin-password.html" class="quick-card">
+                            <div class="quick-title">パスワードリセット</div>
+                            <div class="quick-desc">パスワードリセット申請の確認と処理</div>
+                        </a>
+                    </div>
+                </section>
 
-        const message =
-            document.getElementById("message");
+                <!-- 最新のお知らせ -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 class="panel-title">最新のお知らせ</h2>
+                            <p class="panel-desc">現在公開されている直近のお知らせ一覧</p>
+                        </div>
+                        <a href="admin-notifications.html" class="btn-primary" style="text-decoration: none;">すべてのお知らせを見る</a>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>タイトル</th>
+                                    <th>カテゴリ</th>
+                                    <th>状態</th>
+                                    <th>公開日時</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentNotificationsBody">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: #64748b; padding: 24px;">
+                                        データを読み込み中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
 
-        // 学生一覧を取得
-        loadStudentsButton.addEventListener("click", async () => {
-            try {
-                message.textContent = "学生一覧を取得しています...";
-
-                const response = await fetch(
-                    "http://localhost:3000/api/users/admin/students",
-                    {
-                        method: "GET",
-                        credentials: "include"
-                    }
-                );
-
-                const data = await response.json();
-
-                if (!response.ok || !data.success) {
-                    message.textContent =
-                        data.message || "学生一覧の取得に失敗しました。";
-                    return;
-                }
-
-                studentList.innerHTML = "";
-
-                if (data.data.length === 0) {
-                    studentList.innerHTML = `
-                        <tr>
-                            <td colspan="3">学生が登録されていません。</td>
-                        </tr>
-                    `;
-
-                    message.textContent = "学生一覧を取得しました。";
-                    return;
-                }
-
-                data.data.forEach(student => {
-                    const row = document.createElement("tr");
-
-                    const userIdCell = document.createElement("td");
-                    userIdCell.textContent = student.user_id;
-
-                    const nameCell = document.createElement("td");
-                    nameCell.textContent = student.user_name;
-
-                    const emailCell = document.createElement("td");
-                    emailCell.textContent = student.email;
-
-                    row.appendChild(userIdCell);
-                    row.appendChild(nameCell);
-                    row.appendChild(emailCell);
-
-                    studentList.appendChild(row);
-                });
-
-                message.textContent =
-                    "学生一覧を取得しました。";
-
-            } catch (error) {
-                console.error("学生一覧取得エラー:", error);
-
-                message.textContent =
-                    "サーバーに接続できません。";
-            }
-        });
-
-        // ログアウト
-        document.getElementById("logoutButton")
-            .addEventListener("click", async () => {
-                try {
-                    const response = await fetch(
-                        "http://localhost:3000/api/auth/logout",
-                        {
-                            method: "POST",
-                            credentials: "include"
-                        }
-                    );
-
-                    const data = await response.json();
-
-                    if (response.ok && data.success) {
-                        window.location.href = "login.html";
-                    } else {
-                        alert(
-                            data.message || "ログアウトに失敗しました。"
-                        );
-                    }
-
-                } catch (error) {
-                    alert("サーバーに接続できません。");
-                }
-            });
-    </script>
-
+    <script src="../js/config.js"></script>
+    <script src="../js/admin-common.js"></script>
+    <script src="../js/admin-home.js"></script>
 </body>
 </html>
