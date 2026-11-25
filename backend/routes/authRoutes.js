@@ -18,3 +18,10 @@ router.post('/request-otp', controller.requestOtp);
 router.post('/verify-otp', controller.verifyOtp);
 
 module.exports = router;
+
+// メールアドレス変更
+router.patch('/change-email', controller.changeEmail);
+
+
+// パスワード変更
+router.patch('/change-password', controller.changePassword);

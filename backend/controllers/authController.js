@@ -281,3 +281,261 @@ exports.logout = (req, res) => {
         });
     });
 };
+
+// ==============================
+// メールアドレス変更
+// ==============================
+exports.changeEmail = async (req, res) => {
+  try {
+    // ログイン確認
+    if (!req.session || !req.session.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしてください。'
+      });
+    }
+
+
+    const { newEmail, currentPassword } = req.body;
+
+
+    if (!newEmail || !currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいメールアドレスと現在のパスワードを入力してください。'
+      });
+    }
+
+
+    const normalizedEmail = newEmail.trim().toLowerCase();
+
+
+    // メールアドレスの形式確認
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: '正しいメールアドレスを入力してください。'
+      });
+    }
+
+
+    const userId = req.session.user.user_id;
+
+
+    // 現在のユーザー情報を取得
+    const [users] = await pool.query(
+      'SELECT user_id, password_hash FROM user_tbl WHERE user_id = ? LIMIT 1',
+      [userId]
+    );
+
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'ユーザーが見つかりません。'
+      });
+    }
+
+
+    // 現在のパスワードを確認
+    const passwordMatches = await bcrypt.compare(
+      currentPassword,
+      users[0].password_hash
+    );
+
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        success: false,
+        message: '現在のパスワードが正しくありません。'
+      });
+    }
+
+
+    // メールアドレスの重複確認
+    const [existingUsers] = await pool.query(
+      'SELECT user_id FROM user_tbl WHERE email = ? AND user_id != ? LIMIT 1',
+      [normalizedEmail, userId]
+    );
+
+
+    if (existingUsers.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'このメールアドレスは既に登録されています。'
+      });
+    }
+
+
+    // MySQLを更新
+    await pool.query(
+      'UPDATE user_tbl SET email = ? WHERE user_id = ?',
+      [normalizedEmail, userId]
+    );
+
+
+    // セッション内のメールアドレスも更新
+    req.session.user.email = normalizedEmail;
+
+
+    req.session.save((error) => {
+      if (error) {
+        console.error('セッション更新エラー:', error.message);
+        return res.status(500).json({
+          success: false,
+          message: 'メールアドレスは更新されましたが、ログイン情報の更新に失敗しました。'
+        });
+      }
+
+
+      return res.json({
+        success: true,
+        message: 'メールアドレスを変更しました。',
+        email: normalizedEmail
+      });
+    });
+
+
+  } catch (error) {
+    console.error('メールアドレス変更エラー:', error.message);
+
+
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'このメールアドレスは既に登録されています。'
+      });
+    }
+
+
+    return res.status(500).json({
+      success: false,
+      message: 'メールアドレスの変更に失敗しました。'
+    });
+  }
+};
+
+
+
+
+// ==============================
+// パスワード変更
+// ==============================
+exports.changePassword = async (req, res) => {
+  try {
+    // ログイン確認
+    if (!req.session || !req.session.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしてください。'
+      });
+    }
+
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword
+    } = req.body;
+
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'すべての項目を入力してください。'
+      });
+    }
+
+
+    // 新しいパスワードの確認
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいパスワードは8文字以上にしてください。'
+      });
+    }
+
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいパスワードが一致しません。'
+      });
+    }
+
+
+    const userId = req.session.user.user_id;
+
+
+    // 現在のパスワードをDBから取得
+    const [users] = await pool.query(
+      'SELECT password_hash FROM user_tbl WHERE user_id = ? LIMIT 1',
+      [userId]
+    );
+
+
+    if (users.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'ユーザーが見つかりません。'
+      });
+    }
+
+
+    // 現在のパスワードを照合
+    const passwordMatches = await bcrypt.compare(
+      currentPassword,
+      users[0].password_hash
+    );
+
+
+    if (!passwordMatches) {
+      return res.status(401).json({
+        success: false,
+        message: '現在のパスワードが正しくありません。'
+      });
+    }
+
+
+    // 現在と同じパスワードは禁止
+    const samePassword = await bcrypt.compare(
+      newPassword,
+      users[0].password_hash
+    );
+
+
+    if (samePassword) {
+      return res.status(400).json({
+        success: false,
+        message: '現在とは異なるパスワードを設定してください。'
+      });
+    }
+
+
+    // 新しいパスワードをハッシュ化
+    const newPasswordHash = await bcrypt.hash(newPassword, 12);
+
+
+    // MySQLを更新
+    await pool.query(
+      'UPDATE user_tbl SET password_hash = ? WHERE user_id = ?',
+      [newPasswordHash, userId]
+    );
+
+
+    return res.json({
+      success: true,
+      message: 'パスワードを変更しました。'
+    });
+
+
+  } catch (error) {
+    console.error('パスワード変更エラー:', error.message);
+
+
+    return res.status(500).json({
+      success: false,
+      message: 'パスワードの変更に失敗しました。'
+    });
+  }
+};

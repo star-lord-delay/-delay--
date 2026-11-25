@@ -5,6 +5,23 @@ const User = require('../models/User');
 const UserStation = require('../models/UserStation');
 const CommuterPass = require('../models/CommuterPass');
 
+// 日付が YYYY-MM-DD 形式の正しい日付か確認
+const isValidDate = (date) => {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return false;
+    }
+
+    const [year, month, day] = date.split('-').map(Number);
+    const check = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+        check.getUTCFullYear() === year &&
+        check.getUTCMonth() === month - 1 &&
+        check.getUTCDate() === day
+    );
+};
+
+
 // ========================================
 // ログイン中のユーザー情報を取得
 // GET /api/users/me
@@ -12,7 +29,6 @@ const CommuterPass = require('../models/CommuterPass');
 
 exports.getMe = async (req, res) => {
     try {
-        // ログイン確認
         if (!req.session.user) {
             return res.status(401).json({
                 success: false,
@@ -20,10 +36,7 @@ exports.getMe = async (req, res) => {
             });
         }
 
-        // セッションからユーザーIDを取得
         const userId = req.session.user.user_id;
-
-        // DBからユーザー情報を取得
         const user = await User.findProfileById(userId);
 
         if (!user) {
@@ -56,7 +69,6 @@ exports.getMe = async (req, res) => {
 
 exports.updateMe = async (req, res) => {
     try {
-        // ログイン確認
         if (!req.session.user) {
             return res.status(401).json({
                 success: false,
@@ -64,10 +76,8 @@ exports.updateMe = async (req, res) => {
             });
         }
 
-        // 変更する氏名
         const { user_name } = req.body;
 
-        // 入力チェック
         if (
             typeof user_name !== 'string' ||
             !user_name.trim()
@@ -87,13 +97,10 @@ exports.updateMe = async (req, res) => {
             });
         }
 
-        // セッションからユーザーIDを取得
         const userId = req.session.user.user_id;
 
-        // DBの氏名を更新
         await User.updateName(userId, name);
 
-        // セッション内のユーザー名も更新
         req.session.user.user_name = name;
 
         return res.json({
@@ -211,23 +218,114 @@ exports.addStation = async (req, res) => {
 
 
 // ========================================
-// ユーザーの定期券取得
-// GET /api/users/:userId/commuter-passes
+// ログイン中のユーザーの定期券取得
+// GET /api/users/me/commuter-passes
 // ========================================
 
-exports.getCommuterPasses = async (req, res) => {
+exports.getMyCommuterPass = async (req, res) => {
     try {
-        res.json({
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+        const pass = await CommuterPass.findByUserId(userId);
+
+        return res.json({
             success: true,
-            data: await CommuterPass.findByUserId(req.params.userId)
+            data: pass
         });
 
     } catch (error) {
         console.error('定期券取得エラー:', error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: '定期券情報の取得に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// ログイン中のユーザーの定期券登録・更新
+// PUT /api/users/me/commuter-passes
+// ========================================
+
+exports.saveMyCommuterPass = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const { expiration_date } = req.body;
+
+        if (!isValidDate(expiration_date)) {
+            return res.status(400).json({
+                success: false,
+                message: '有効な有効期限を選択してください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+
+        const pass = await CommuterPass.saveForUser(
+            userId,
+            expiration_date
+        );
+
+        return res.json({
+            success: true,
+            message: '定期券情報を保存しました。',
+            data: pass
+        });
+
+    } catch (error) {
+        console.error('定期券保存エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '定期券情報の保存に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// ログイン中のユーザーの定期券削除
+// DELETE /api/users/me/commuter-passes
+// ========================================
+
+exports.deleteMyCommuterPass = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+
+        await CommuterPass.deleteByUserId(userId);
+
+        return res.json({
+            success: true,
+            message: '定期券情報を削除しました。'
+        });
+
+    } catch (error) {
+        console.error('定期券削除エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '定期券情報の削除に失敗しました。'
         });
     }
 };
@@ -244,7 +342,6 @@ exports.getStudents = async (req, res) => {
         console.log('ログインユーザー:', req.session.user);
         console.log('学生一覧APIのセッションID:', req.sessionID);
 
-        // 管理者かどうか確認
         if (
             !req.session.user ||
             Number(req.session.user.role_id) !== 2
@@ -255,7 +352,6 @@ exports.getStudents = async (req, res) => {
             });
         }
 
-        // 学生一覧を取得
         const students = await User.findAllStudents();
 
         return res.json({
