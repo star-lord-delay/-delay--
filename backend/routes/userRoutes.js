@@ -29,3 +29,7 @@ router.get('/:userId/stations', controller.getStations);
 router.post('/:userId/stations', controller.addStation);
 
 module.exports = router;
+
+// ログイン中のユーザーの通知設定
+router.get('/me/notification-settings', controller.getMyNotificationSettings);
+router.put('/me/notification-settings', controller.saveMyNotificationSettings);

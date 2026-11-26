@@ -1202,25 +1202,162 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     });
 
+
+// ==============================
+// 通知設定
+// ==============================
+
+// 通知設定のチェックボックスを取得
+const delayNotification =
+    document.getElementById("delayNotification");
+
+const suspensionNotification =
+    document.getElementById("suspensionNotification");
+
+const busNotification =
+    document.getElementById("busNotification");
+
+// チェックボックスをまとめる
+const notificationSwitches = [
+    delayNotification,
+    suspensionNotification,
+    busNotification
+];
+
+// ==============================
+// 通知設定取得
+// GET /api/users/me/notification-settings
+// ==============================
+
+async function loadNotificationSettings() {
+    try {
+        console.log("通知設定を取得しています...");
+
+        // 読み込み中は操作できないようにする
+        notificationSwitches.forEach(checkbox => {
+            checkbox.disabled = true;
+        });
+
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/notification-settings`,
+            {
+                method: "GET",
+                credentials: "include"
+            }
+        );
+
+        const result = await handleApiResponse(response);
+
+        const settings = result.data;
+
+        if (!settings) {
+            throw new Error("通知設定が取得できませんでした。");
+        }
+
+        // DBの設定を画面に反映
+        delayNotification.checked =
+            Number(settings.delay_notification) === 1;
+
+        suspensionNotification.checked =
+            Number(settings.service_alert_notification) === 1;
+
+        busNotification.checked =
+            Number(settings.bus_time_notification) === 1;
+
+        console.log("通知設定取得成功:", settings);
+
+    } catch (error) {
+        console.error("通知設定取得エラー:", error);
+
+        alert(
+            "通知設定を取得できませんでした。\n\n" +
+            error.message
+        );
+
+    } finally {
+        // 取得処理終了後に操作可能にする
+        notificationSwitches.forEach(checkbox => {
+            checkbox.disabled = false;
+        });
+    }
+}
+
+// ==============================
+// 通知設定保存
+// PUT /api/users/me/notification-settings
+// ==============================
+
+async function saveNotificationSettings() {
+
+    // 変更後の設定を取得
+    const settings = {
+        delay_notification: delayNotification.checked ? 1 : 0,
+        service_alert_notification: suspensionNotification.checked ? 1 : 0,
+        bus_time_notification: busNotification.checked ? 1 : 0
+    };
+
+    const response = await fetch(
+        `${API_BASE_URL}/users/me/notification-settings`,
+        {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(settings)
+        }
+    );
+
+    return await handleApiResponse(response);
+}
+
     // ==============================
-    // 通知設定
+    // 通知設定の変更イベント
     // ==============================
 
-    const notificationSwitches = [
-        "delayNotification",
-        "suspensionNotification",
-        "busNotification"
-    ];
+    notificationSwitches.forEach(checkbox => {
 
-    notificationSwitches.forEach(id => {
-        const checkbox = document.getElementById(id);
+        checkbox.addEventListener("change", async () => {
 
-        checkbox.addEventListener("change", () => {
-            console.log(
-                `${id}: ${checkbox.checked ? "ON" : "OFF"}`
+            // 変更前の状態を保存
+            const previousSettings = notificationSwitches.map(
+                item => item.checked
             );
+
+            // 保存中は操作できないようにする
+            notificationSwitches.forEach(item => {
+                item.disabled = true;
+            });
+
+            try {
+                console.log("通知設定を保存しています...");
+
+                const result = await saveNotificationSettings();
+
+                console.log("通知設定保存成功:", result.data);
+
+            } catch (error) {
+                console.error("通知設定保存エラー:", error);
+
+                // 保存に失敗した場合は変更前に戻す
+                notificationSwitches.forEach((item, index) => {
+                    item.checked = previousSettings[index];
+                });
+
+                alert(
+                    "通知設定の保存に失敗しました。\n\n" +
+                    error.message
+                );
+
+            } finally {
+                // 保存処理終了後に操作可能にする
+                notificationSwitches.forEach(item => {
+                    item.disabled = false;
+                });
+            }
         });
     });
+
 
     // ==============================
     // HTMLエスケープ
@@ -1247,5 +1384,6 @@ document.addEventListener("DOMContentLoaded", () => {
     loadProfile();
     loadStation();
     loadCommuterPass();
+    loadNotificationSettings();
 
 });

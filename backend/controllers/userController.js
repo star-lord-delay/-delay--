@@ -4,6 +4,7 @@
 const User = require('../models/User');
 const UserStation = require('../models/UserStation');
 const CommuterPass = require('../models/CommuterPass');
+const NotificationSettings = require('../models/NotificationSettings');
 
 // 日付が YYYY-MM-DD 形式の正しい日付か確認
 const isValidDate = (date) => {
@@ -216,7 +217,6 @@ exports.addStation = async (req, res) => {
     }
 };
 
-
 // ========================================
 // ログイン中のユーザーの定期券取得
 // GET /api/users/me/commuter-passes
@@ -365,6 +365,101 @@ exports.getStudents = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: '学生一覧の取得に失敗しました。'
+        });
+    }
+};
+
+// ========================================
+// ログイン中のユーザーの通知設定取得
+// GET /api/users/me/notification-settings
+// ========================================
+
+exports.getMyNotificationSettings = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+
+        const settings = await NotificationSettings.findByUserId(userId);
+
+        return res.json({
+            success: true,
+            data: settings
+        });
+
+    } catch (error) {
+        console.error('通知設定取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '通知設定の取得に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
+
+// ========================================
+// ログイン中のユーザーの通知設定保存
+// PUT /api/users/me/notification-settings
+// ========================================
+
+exports.saveMyNotificationSettings = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const {
+            delay_notification,
+            service_alert_notification,
+            bus_time_notification
+        } = req.body;
+
+        const settings = {
+            delay_notification,
+            service_alert_notification,
+            bus_time_notification
+        };
+
+        // 0 または 1 だけを許可
+        for (const value of Object.values(settings)) {
+            if (value !== 0 && value !== 1) {
+                return res.status(400).json({
+                    success: false,
+                    message: '通知設定には0または1を指定してください。'
+                });
+            }
+        }
+
+        const userId = req.session.user.user_id;
+
+        const savedSettings = await NotificationSettings.save(
+            userId,
+            settings
+        );
+
+        return res.json({
+            success: true,
+            message: '通知設定を保存しました。',
+            data: savedSettings
+        });
+
+    } catch (error) {
+        console.error('通知設定保存エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '通知設定の保存に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
         });
     }
 };
