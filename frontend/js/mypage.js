@@ -1555,6 +1555,10 @@ async function saveNotificationSettings() {
     // 初期処理
     // ==============================
 
+    // アプリ設定を読み込む
+    loadAppSettings();
+
+    // プロフィール・通学情報を読み込む
     loadProfile();
     loadStation();
     loadCommuterPass();
