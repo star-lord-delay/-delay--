@@ -1043,8 +1043,84 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
+
     // ==============================
     // アプリ設定
+    // ==============================
+
+    // 初期設定
+    const DEFAULT_APP_SETTINGS = {
+        fontSize: "normal",
+        theme: "light"
+    };
+
+    // 設定を保存するキー
+    const APP_SETTINGS_KEY = "delay0_app_settings";
+
+    // 現在のアプリ設定
+    let appSettings = { ...DEFAULT_APP_SETTINGS };
+
+    // ==============================
+    // 設定の読み込み
+    // ==============================
+
+    function loadAppSettings() {
+        try {
+            const savedSettings = localStorage.getItem(APP_SETTINGS_KEY);
+
+            if (savedSettings) {
+                const parsedSettings = JSON.parse(savedSettings);
+
+                // 不正な値が保存されていた場合は初期値にする
+                appSettings = {
+                    fontSize: ["normal", "large", "extra-large"].includes(
+                        parsedSettings.fontSize
+                    )
+                        ? parsedSettings.fontSize
+                        : DEFAULT_APP_SETTINGS.fontSize,
+
+                    theme: ["light", "dark"].includes(parsedSettings.theme)
+                        ? parsedSettings.theme
+                        : DEFAULT_APP_SETTINGS.theme
+                };
+            }
+        } catch (error) {
+            console.error("アプリ設定の読み込みエラー:", error);
+            appSettings = { ...DEFAULT_APP_SETTINGS };
+        }
+
+        applyAppSettings();
+    }
+
+    // ==============================
+    // 設定の保存
+    // ==============================
+
+    function saveAppSettings() {
+        try {
+            localStorage.setItem(
+                APP_SETTINGS_KEY,
+                JSON.stringify(appSettings)
+            );
+            return true;
+        } catch (error) {
+            console.error("アプリ設定の保存エラー:", error);
+            alert("設定を保存できませんでした。");
+            return false;
+        }
+    }
+
+    // ==============================
+    // 設定の画面反映
+    // ==============================
+
+    function applyAppSettings() {
+        document.body.dataset.fontSize = appSettings.fontSize;
+        document.body.dataset.theme = appSettings.theme;
+    }
+
+    // ==============================
+    // アプリ設定画面
     // ==============================
 
     document.getElementById("appSettingsBtn").addEventListener("click", () => {
@@ -1052,12 +1128,83 @@ document.addEventListener("DOMContentLoaded", () => {
         openModal(
             "アプリ設定",
             `
-                <p class="modal-message">
-                    アプリの各種設定を管理する画面です。<br><br>
-                    現在は表示のみの仮画面です。
+                <div class="app-setting-group">
+                    <label for="appFontSize">文字サイズ</label>
+
+                    <select id="appFontSize" class="modal-select">
+                        <option value="normal"
+                            ${appSettings.fontSize === "normal" ? "selected" : ""}>
+                            標準
+                        </option>
+
+                        <option value="large"
+                            ${appSettings.fontSize === "large" ? "selected" : ""}>
+                            大
+                        </option>
+
+                        <option value="extra-large"
+                            ${appSettings.fontSize === "extra-large" ? "selected" : ""}>
+                            特大
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面内の文字の大きさを変更できます。
+                    </p>
+                </div>
+
+                <div class="app-setting-group">
+                    <label for="appTheme">画面テーマ</label>
+
+                    <select id="appTheme" class="modal-select">
+                        <option value="light"
+                            ${appSettings.theme === "light" ? "selected" : ""}>
+                            ライトモード
+                        </option>
+
+                        <option value="dark"
+                            ${appSettings.theme === "dark" ? "selected" : ""}>
+                            ダークモード
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面の背景色や文字色を変更できます。
+                    </p>
+                </div>
+
+                <p class="app-setting-note">
+                    設定は自動的に保存されます。
                 </p>
             `,
             [
+                {
+                    text: "初期設定に戻す",
+                    type: "secondary",
+                    action: () => {
+
+                        const confirmed = confirm(
+                            "文字サイズと画面テーマを初期設定に戻しますか？"
+                        );
+
+                        if (!confirmed) return;
+
+                        appSettings = { ...DEFAULT_APP_SETTINGS };
+
+                        if (saveAppSettings()) {
+                            applyAppSettings();
+
+                            // 選択欄も初期値に戻す
+                            document.getElementById("appFontSize").value =
+                                appSettings.fontSize;
+
+                            document.getElementById("appTheme").value =
+                                appSettings.theme;
+
+                            alert("アプリ設定を初期状態に戻しました。");
+                        }
+                    }
+                },
                 {
                     text: "閉じる",
                     type: "primary",
@@ -1065,7 +1212,34 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
+
+        // 文字サイズ変更
+        document.getElementById("appFontSize").addEventListener(
+            "change",
+            (event) => {
+
+                appSettings.fontSize = event.target.value;
+
+                if (saveAppSettings()) {
+                    applyAppSettings();
+                }
+            }
+        );
+
+        // テーマ変更
+        document.getElementById("appTheme").addEventListener(
+            "change",
+            (event) => {
+
+                appSettings.theme = event.target.value;
+
+                if (saveAppSettings()) {
+                    applyAppSettings();
+                }
+            }
+        );
     });
+
 
     // ==============================
     // ヘルプ・お問い合わせ
