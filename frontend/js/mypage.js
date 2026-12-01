@@ -1044,9 +1044,120 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
 
+    
     // ==============================
     // アプリ設定
     // ==============================
+
+    document.getElementById("appSettingsBtn").addEventListener("click", () => {
+
+        // 共通ファイルから現在の設定を取得
+        const appSettings = window.AppSettings.get();
+
+        openModal(
+            "アプリ設定",
+            `
+                <div class="app-setting-group">
+                    <label for="appFontSize">文字サイズ</label>
+
+                    <select id="appFontSize" class="modal-select">
+                        <option value="normal"
+                            ${appSettings.fontSize === "normal" ? "selected" : ""}>
+                            標準
+                        </option>
+
+                        <option value="large"
+                            ${appSettings.fontSize === "large" ? "selected" : ""}>
+                            大
+                        </option>
+
+                        <option value="extra-large"
+                            ${appSettings.fontSize === "extra-large" ? "selected" : ""}>
+                            特大
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面内の文字の大きさを変更できます。
+                    </p>
+                </div>
+
+                <div class="app-setting-group">
+                    <label for="appTheme">画面テーマ</label>
+
+                    <select id="appTheme" class="modal-select">
+                        <option value="light"
+                            ${appSettings.theme === "light" ? "selected" : ""}>
+                            ライトモード
+                        </option>
+
+                        <option value="dark"
+                            ${appSettings.theme === "dark" ? "selected" : ""}>
+                            ダークモード
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面の背景色や文字色を変更できます。
+                    </p>
+                </div>
+
+                <p class="app-setting-note">
+                    設定は自動的に保存されます。
+                </p>
+            `,
+            [
+                {
+                    text: "初期設定に戻す",
+                    type: "secondary",
+                    action: () => {
+
+                        const confirmed = confirm(
+                            "文字サイズと画面テーマを初期設定に戻しますか？"
+                        );
+
+                        if (!confirmed) return;
+
+                        if (window.AppSettings.reset()) {
+
+                            document.getElementById("appFontSize").value =
+                                "normal";
+
+                            document.getElementById("appTheme").value =
+                                "light";
+
+                            alert("アプリ設定を初期状態に戻しました。");
+                        }
+                    }
+                },
+                {
+                    text: "閉じる",
+                    type: "primary",
+                    action: closeModal
+                }
+            ]
+        );
+
+        // 文字サイズ変更
+        document.getElementById("appFontSize").addEventListener(
+            "change",
+            (event) => {
+                window.AppSettings.set({
+                    fontSize: event.target.value
+                });
+            }
+        );
+
+        // テーマ変更
+        document.getElementById("appTheme").addEventListener(
+            "change",
+            (event) => {
+                window.AppSettings.set({
+                    theme: event.target.value
+                });
+            }
+        );
+    });
 
     // 初期設定
     const DEFAULT_APP_SETTINGS = {

@@ -1,0 +1,196 @@
+
+/* =====================================
+   アプリ共通設定
+   ライトモード・ダークモード
+===================================== */
+
+/* ---------- ダークモード：全体 ---------- */
+
+body[data-theme="dark"] {
+    background-color: #121212 !important;
+    color: #e5e7eb !important;
+}
+
+/* ホーム画面 */
+body[data-theme="dark"] .plan,
+body[data-theme="dark"] .candidate {
+    background-color: #1e293b !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .station__setting,
+body[data-theme="dark"] .plan__title,
+body[data-theme="dark"] .plan__recommend-station,
+body[data-theme="dark"] .candidate__title,
+body[data-theme="dark"] .candidate__station {
+    color: #cbd5e1 !important;
+}
+
+body[data-theme="dark"] .station__select {
+    background-color: #334155 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .bottom__nav {
+    background-color: #1e293b !important;
+    border-top-color: #475569 !important;
+}
+
+/* 検索画面 */
+body[data-theme="dark"] .bg-light-gray {
+    background-color: #121212 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .filter-container,
+body[data-theme="dark"] .route-card,
+body[data-theme="dark"] .search-modal-content {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+}
+
+body[data-theme="dark"] .route-name,
+body[data-theme="dark"] .timetable-list li .time,
+body[data-theme="dark"] .search-modal-header h2 {
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .filter-btn,
+body[data-theme="dark"] .station-select-btn,
+body[data-theme="dark"] .set-station-btn,
+body[data-theme="dark"] .timetable-list li .dest {
+    background-color: #334155 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .search-input {
+    background-color: transparent !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .search-bar-container {
+    background-color: #334155 !important;
+}
+
+body[data-theme="dark"] .route-details,
+body[data-theme="dark"] .timetable-list li,
+body[data-theme="dark"] .accordion-toggle,
+body[data-theme="dark"] .search-modal-header {
+    border-color: #475569 !important;
+}
+
+/* 通知画面 */
+body[data-theme="dark"] .notification-app {
+    background-color: #121212 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .category-area,
+body[data-theme="dark"] .bottom__nav {
+    background-color: #1e293b !important;
+}
+
+body[data-theme="dark"] .category:not(.active) {
+    background-color: #334155 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .notice-card {
+    background-color: #1e293b !important;
+    border-right-color: #475569 !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .notice-card.read {
+    background-color: #334155 !important;
+    color: #94a3b8 !important;
+}
+
+body[data-theme="dark"] .notice-content h2,
+body[data-theme="dark"] .notice-content p {
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .date {
+    color: #94a3b8 !important;
+}
+
+/* 共通ナビゲーション */
+body[data-theme="dark"] .bottom__nav {
+    border-top-color: #475569 !important;
+}
+
+/* 共通モーダル */
+body[data-theme="dark"] .common-modal-content,
+body[data-theme="dark"] .modal-content {
+    background-color: #1e293b !important;
+    color: #e5e7eb !important;
+}
+
+body[data-theme="dark"] .common-modal-content input,
+body[data-theme="dark"] .common-modal-content select,
+body[data-theme="dark"] .common-modal-content textarea {
+    background-color: #334155 !important;
+    color: #e5e7eb !important;
+    border-color: #64748b !important;
+}
+
+/* =====================================
+   文字サイズ変更
+===================================== */
+
+/* 大 */
+body[data-font-size="large"] h1,
+body[data-font-size="large"] h2,
+body[data-font-size="large"] h3,
+body[data-font-size="large"] p,
+body[data-font-size="large"] button,
+body[data-font-size="large"] input,
+body[data-font-size="large"] select,
+body[data-font-size="large"] textarea,
+body[data-font-size="large"] label,
+body[data-font-size="large"] .nav__item,
+body[data-font-size="large"] .station__setting,
+body[data-font-size="large"] .plan__title,
+body[data-font-size="large"] .plan__station,
+body[data-font-size="large"] .candidate__title,
+body[data-font-size="large"] .candidate__station,
+body[data-font-size="large"] .route-name,
+body[data-font-size="large"] .status-row,
+body[data-font-size="large"] .update-time,
+body[data-font-size="large"] .filter-btn,
+body[data-font-size="large"] .timetable-list li,
+body[data-font-size="large"] .category,
+body[data-font-size="large"] .notice-content h2,
+body[data-font-size="large"] .notice-content p,
+body[data-font-size="large"] .date {
+    font-size: 1.1em !important;
+}
+
+/* 特大 */
+body[data-font-size="extra-large"] h1,
+body[data-font-size="extra-large"] h2,
+body[data-font-size="extra-large"] h3,
+body[data-font-size="extra-large"] p,
+body[data-font-size="extra-large"] button,
+body[data-font-size="extra-large"] input,
+body[data-font-size="extra-large"] select,
+body[data-font-size="extra-large"] textarea,
+body[data-font-size="extra-large"] label,
+body[data-font-size="extra-large"] .nav__item,
+body[data-font-size="extra-large"] .station__setting,
+body[data-font-size="extra-large"] .plan__title,
+body[data-font-size="extra-large"] .plan__station,
+body[data-font-size="extra-large"] .candidate__title,
+body[data-font-size="extra-large"] .candidate__station,
+body[data-font-size="extra-large"] .route-name,
+body[data-font-size="extra-large"] .status-row,
+body[data-font-size="extra-large"] .update-time,
+body[data-font-size="extra-large"] .filter-btn,
+body[data-font-size="extra-large"] .timetable-list li,
+body[data-font-size="extra-large"] .category,
+body[data-font-size="extra-large"] .notice-content h2,
+body[data-font-size="extra-large"] .notice-content p,
+body[data-font-size="extra-large"] .date {
+    font-size: 1.2em !important;
+}
