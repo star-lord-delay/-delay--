@@ -85,6 +85,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==============================
+    // お問い合わせ送信
+    // POST /api/users/me/inquiries
+    // ==============================
+
+    async function submitInquiry(inquiryData) {
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/inquiries`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(inquiryData)
+            }
+        );
+
+        return await handleApiResponse(response);
+    }
+
+    // ==============================
     // プロフィール取得
     // ==============================
 
@@ -1361,16 +1382,100 @@ document.addEventListener("DOMContentLoaded", () => {
         openModal(
             "ヘルプ・お問い合わせ",
             `
+                <div class="modal-input-group">
+                    <label for="inquiryType">お問い合わせの種類</label>
+                    <select id="inquiryType" class="modal-select">
+                        <option value="不具合・エラー">不具合・エラー</option>
+                        <option value="機能について">機能について</option>
+                        <option value="その他">その他</option>
+                    </select>
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="inquirySubject">件名</label>
+                    <input
+                        type="text"
+                        id="inquirySubject"
+                        class="modal-input"
+                        placeholder="件名を入力してください"
+                        maxlength="100"
+                    >
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="inquiryMessage">お問い合わせ内容</label>
+                    <textarea
+                        id="inquiryMessage"
+                        class="modal-input"
+                        placeholder="お問い合わせ内容を入力してください"
+                        maxlength="2000"
+                        rows="6"
+                    ></textarea>
+                </div>
+
                 <p class="modal-message">
-                    安心通学ナビの使い方やお問い合わせに関するページです。<br><br>
-                    お問い合わせ機能は今後実装予定です。
+                    内容を確認して送信してください。
                 </p>
             `,
             [
                 {
-                    text: "閉じる",
-                    type: "primary",
+                    text: "キャンセル",
+                    type: "secondary",
                     action: closeModal
+                },
+                {
+                    text: "送信する",
+                    type: "primary",
+                    action: async () => {
+
+                        const inquiryType =
+                            document.getElementById("inquiryType").value;
+
+                        const subject =
+                            document.getElementById("inquirySubject").value.trim();
+
+                        const message =
+                            document.getElementById("inquiryMessage").value.trim();
+
+                        if (!subject || !message) {
+                            alert("件名とお問い合わせ内容を入力してください。");
+                            return;
+                        }
+
+                        const sendButton = modalFooter.querySelector(
+                            ".modal-button.primary"
+                        );
+
+                        if (sendButton.disabled) return;
+
+                        try {
+                            sendButton.disabled = true;
+                            sendButton.textContent = "送信中...";
+
+                            const result = await submitInquiry({
+                                inquiry_type: inquiryType,
+                                subject: subject,
+                                message: message
+                            });
+
+                            console.log("お問い合わせ送信成功:", result);
+
+                            closeModal();
+
+                            alert("お問い合わせを送信しました。");
+
+                        } catch (error) {
+                            console.error("お問い合わせ送信エラー:", error);
+
+                            alert(
+                                "お問い合わせの送信に失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            sendButton.disabled = false;
+                            sendButton.textContent = "送信する";
+                        }
+                    }
                 }
             ]
         );
@@ -1643,6 +1748,26 @@ async function saveNotificationSettings() {
         });
     });
 
+    // ==============================
+// お問い合わせ送信
+// POST /api/users/me/inquiries
+// ==============================
+
+async function submitInquiry(inquiryData) {
+    const response = await fetch(
+        `${API_BASE_URL}/users/me/inquiries`,
+        {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(inquiryData)
+        }
+    );
+
+    return await handleApiResponse(response);
+}
 
     // ==============================
     // HTMLエスケープ
