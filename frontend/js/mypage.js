@@ -85,6 +85,27 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==============================
+    // お問い合わせ送信
+    // POST /api/users/me/inquiries
+    // ==============================
+
+    async function submitInquiry(inquiryData) {
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/inquiries`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(inquiryData)
+            }
+        );
+
+        return await handleApiResponse(response);
+    }
+
+    // ==============================
     // プロフィール取得
     // ==============================
 
@@ -1043,21 +1064,93 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
+
+    
     // ==============================
     // アプリ設定
     // ==============================
 
     document.getElementById("appSettingsBtn").addEventListener("click", () => {
 
+        // 共通ファイルから現在の設定を取得
+        const appSettings = window.AppSettings.get();
+
         openModal(
             "アプリ設定",
             `
-                <p class="modal-message">
-                    アプリの各種設定を管理する画面です。<br><br>
-                    現在は表示のみの仮画面です。
+                <div class="app-setting-group">
+                    <label for="appFontSize">文字サイズ</label>
+
+                    <select id="appFontSize" class="modal-select">
+                        <option value="normal"
+                            ${appSettings.fontSize === "normal" ? "selected" : ""}>
+                            標準
+                        </option>
+
+                        <option value="large"
+                            ${appSettings.fontSize === "large" ? "selected" : ""}>
+                            大
+                        </option>
+
+                        <option value="extra-large"
+                            ${appSettings.fontSize === "extra-large" ? "selected" : ""}>
+                            特大
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面内の文字の大きさを変更できます。
+                    </p>
+                </div>
+
+                <div class="app-setting-group">
+                    <label for="appTheme">画面テーマ</label>
+
+                    <select id="appTheme" class="modal-select">
+                        <option value="light"
+                            ${appSettings.theme === "light" ? "selected" : ""}>
+                            ライトモード
+                        </option>
+
+                        <option value="dark"
+                            ${appSettings.theme === "dark" ? "selected" : ""}>
+                            ダークモード
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面の背景色や文字色を変更できます。
+                    </p>
+                </div>
+
+                <p class="app-setting-note">
+                    設定は自動的に保存されます。
                 </p>
             `,
             [
+                {
+                    text: "初期設定に戻す",
+                    type: "secondary",
+                    action: () => {
+
+                        const confirmed = confirm(
+                            "文字サイズと画面テーマを初期設定に戻しますか？"
+                        );
+
+                        if (!confirmed) return;
+
+                        if (window.AppSettings.reset()) {
+
+                            document.getElementById("appFontSize").value =
+                                "normal";
+
+                            document.getElementById("appTheme").value =
+                                "light";
+
+                            alert("アプリ設定を初期状態に戻しました。");
+                        }
+                    }
+                },
                 {
                     text: "閉じる",
                     type: "primary",
@@ -1065,7 +1158,220 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             ]
         );
+
+        // 文字サイズ変更
+        document.getElementById("appFontSize").addEventListener(
+            "change",
+            (event) => {
+                window.AppSettings.set({
+                    fontSize: event.target.value
+                });
+            }
+        );
+
+        // テーマ変更
+        document.getElementById("appTheme").addEventListener(
+            "change",
+            (event) => {
+                window.AppSettings.set({
+                    theme: event.target.value
+                });
+            }
+        );
     });
+
+    // 初期設定
+    const DEFAULT_APP_SETTINGS = {
+        fontSize: "normal",
+        theme: "light"
+    };
+
+    // 設定を保存するキー
+    const APP_SETTINGS_KEY = "delay0_app_settings";
+
+    // 現在のアプリ設定
+    let appSettings = { ...DEFAULT_APP_SETTINGS };
+
+    // ==============================
+    // 設定の読み込み
+    // ==============================
+
+    function loadAppSettings() {
+        try {
+            const savedSettings = localStorage.getItem(APP_SETTINGS_KEY);
+
+            if (savedSettings) {
+                const parsedSettings = JSON.parse(savedSettings);
+
+                // 不正な値が保存されていた場合は初期値にする
+                appSettings = {
+                    fontSize: ["normal", "large", "extra-large"].includes(
+                        parsedSettings.fontSize
+                    )
+                        ? parsedSettings.fontSize
+                        : DEFAULT_APP_SETTINGS.fontSize,
+
+                    theme: ["light", "dark"].includes(parsedSettings.theme)
+                        ? parsedSettings.theme
+                        : DEFAULT_APP_SETTINGS.theme
+                };
+            }
+        } catch (error) {
+            console.error("アプリ設定の読み込みエラー:", error);
+            appSettings = { ...DEFAULT_APP_SETTINGS };
+        }
+
+        applyAppSettings();
+    }
+
+    // ==============================
+    // 設定の保存
+    // ==============================
+
+    function saveAppSettings() {
+        try {
+            localStorage.setItem(
+                APP_SETTINGS_KEY,
+                JSON.stringify(appSettings)
+            );
+            return true;
+        } catch (error) {
+            console.error("アプリ設定の保存エラー:", error);
+            alert("設定を保存できませんでした。");
+            return false;
+        }
+    }
+
+    // ==============================
+    // 設定の画面反映
+    // ==============================
+
+    function applyAppSettings() {
+        document.body.dataset.fontSize = appSettings.fontSize;
+        document.body.dataset.theme = appSettings.theme;
+    }
+
+    // ==============================
+    // アプリ設定画面
+    // ==============================
+
+    document.getElementById("appSettingsBtn").addEventListener("click", () => {
+
+        openModal(
+            "アプリ設定",
+            `
+                <div class="app-setting-group">
+                    <label for="appFontSize">文字サイズ</label>
+
+                    <select id="appFontSize" class="modal-select">
+                        <option value="normal"
+                            ${appSettings.fontSize === "normal" ? "selected" : ""}>
+                            標準
+                        </option>
+
+                        <option value="large"
+                            ${appSettings.fontSize === "large" ? "selected" : ""}>
+                            大
+                        </option>
+
+                        <option value="extra-large"
+                            ${appSettings.fontSize === "extra-large" ? "selected" : ""}>
+                            特大
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面内の文字の大きさを変更できます。
+                    </p>
+                </div>
+
+                <div class="app-setting-group">
+                    <label for="appTheme">画面テーマ</label>
+
+                    <select id="appTheme" class="modal-select">
+                        <option value="light"
+                            ${appSettings.theme === "light" ? "selected" : ""}>
+                            ライトモード
+                        </option>
+
+                        <option value="dark"
+                            ${appSettings.theme === "dark" ? "selected" : ""}>
+                            ダークモード
+                        </option>
+                    </select>
+
+                    <p class="app-setting-description">
+                        画面の背景色や文字色を変更できます。
+                    </p>
+                </div>
+
+                <p class="app-setting-note">
+                    設定は自動的に保存されます。
+                </p>
+            `,
+            [
+                {
+                    text: "初期設定に戻す",
+                    type: "secondary",
+                    action: () => {
+
+                        const confirmed = confirm(
+                            "文字サイズと画面テーマを初期設定に戻しますか？"
+                        );
+
+                        if (!confirmed) return;
+
+                        appSettings = { ...DEFAULT_APP_SETTINGS };
+
+                        if (saveAppSettings()) {
+                            applyAppSettings();
+
+                            // 選択欄も初期値に戻す
+                            document.getElementById("appFontSize").value =
+                                appSettings.fontSize;
+
+                            document.getElementById("appTheme").value =
+                                appSettings.theme;
+
+                            alert("アプリ設定を初期状態に戻しました。");
+                        }
+                    }
+                },
+                {
+                    text: "閉じる",
+                    type: "primary",
+                    action: closeModal
+                }
+            ]
+        );
+
+        // 文字サイズ変更
+        document.getElementById("appFontSize").addEventListener(
+            "change",
+            (event) => {
+
+                appSettings.fontSize = event.target.value;
+
+                if (saveAppSettings()) {
+                    applyAppSettings();
+                }
+            }
+        );
+
+        // テーマ変更
+        document.getElementById("appTheme").addEventListener(
+            "change",
+            (event) => {
+
+                appSettings.theme = event.target.value;
+
+                if (saveAppSettings()) {
+                    applyAppSettings();
+                }
+            }
+        );
+    });
+
 
     // ==============================
     // ヘルプ・お問い合わせ
@@ -1076,16 +1382,100 @@ document.addEventListener("DOMContentLoaded", () => {
         openModal(
             "ヘルプ・お問い合わせ",
             `
+                <div class="modal-input-group">
+                    <label for="inquiryType">お問い合わせの種類</label>
+                    <select id="inquiryType" class="modal-select">
+                        <option value="不具合・エラー">不具合・エラー</option>
+                        <option value="機能について">機能について</option>
+                        <option value="その他">その他</option>
+                    </select>
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="inquirySubject">件名</label>
+                    <input
+                        type="text"
+                        id="inquirySubject"
+                        class="modal-input"
+                        placeholder="件名を入力してください"
+                        maxlength="100"
+                    >
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="inquiryMessage">お問い合わせ内容</label>
+                    <textarea
+                        id="inquiryMessage"
+                        class="modal-input"
+                        placeholder="お問い合わせ内容を入力してください"
+                        maxlength="2000"
+                        rows="6"
+                    ></textarea>
+                </div>
+
                 <p class="modal-message">
-                    安心通学ナビの使い方やお問い合わせに関するページです。<br><br>
-                    お問い合わせ機能は今後実装予定です。
+                    内容を確認して送信してください。
                 </p>
             `,
             [
                 {
-                    text: "閉じる",
-                    type: "primary",
+                    text: "キャンセル",
+                    type: "secondary",
                     action: closeModal
+                },
+                {
+                    text: "送信する",
+                    type: "primary",
+                    action: async () => {
+
+                        const inquiryType =
+                            document.getElementById("inquiryType").value;
+
+                        const subject =
+                            document.getElementById("inquirySubject").value.trim();
+
+                        const message =
+                            document.getElementById("inquiryMessage").value.trim();
+
+                        if (!subject || !message) {
+                            alert("件名とお問い合わせ内容を入力してください。");
+                            return;
+                        }
+
+                        const sendButton = modalFooter.querySelector(
+                            ".modal-button.primary"
+                        );
+
+                        if (sendButton.disabled) return;
+
+                        try {
+                            sendButton.disabled = true;
+                            sendButton.textContent = "送信中...";
+
+                            const result = await submitInquiry({
+                                inquiry_type: inquiryType,
+                                subject: subject,
+                                message: message
+                            });
+
+                            console.log("お問い合わせ送信成功:", result);
+
+                            closeModal();
+
+                            alert("お問い合わせを送信しました。");
+
+                        } catch (error) {
+                            console.error("お問い合わせ送信エラー:", error);
+
+                            alert(
+                                "お問い合わせの送信に失敗しました。\n\n" +
+                                error.message
+                            );
+
+                            sendButton.disabled = false;
+                            sendButton.textContent = "送信する";
+                        }
+                    }
                 }
             ]
         );
@@ -1202,25 +1592,182 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     });
 
+
+// ==============================
+// 通知設定
+// ==============================
+
+// 通知設定のチェックボックスを取得
+const delayNotification =
+    document.getElementById("delayNotification");
+
+const suspensionNotification =
+    document.getElementById("suspensionNotification");
+
+const busNotification =
+    document.getElementById("busNotification");
+
+// チェックボックスをまとめる
+const notificationSwitches = [
+    delayNotification,
+    suspensionNotification,
+    busNotification
+];
+
+// ==============================
+// 通知設定取得
+// GET /api/users/me/notification-settings
+// ==============================
+
+async function loadNotificationSettings() {
+    try {
+        console.log("通知設定を取得しています...");
+
+        // 読み込み中は操作できないようにする
+        notificationSwitches.forEach(checkbox => {
+            checkbox.disabled = true;
+        });
+
+        const response = await fetch(
+            `${API_BASE_URL}/users/me/notification-settings`,
+            {
+                method: "GET",
+                credentials: "include"
+            }
+        );
+
+        const result = await handleApiResponse(response);
+
+        const settings = result.data;
+
+        if (!settings) {
+            throw new Error("通知設定が取得できませんでした。");
+        }
+
+        // DBの設定を画面に反映
+        delayNotification.checked =
+            Number(settings.delay_notification) === 1;
+
+        suspensionNotification.checked =
+            Number(settings.service_alert_notification) === 1;
+
+        busNotification.checked =
+            Number(settings.bus_time_notification) === 1;
+
+        console.log("通知設定取得成功:", settings);
+
+    } catch (error) {
+        console.error("通知設定取得エラー:", error);
+
+        alert(
+            "通知設定を取得できませんでした。\n\n" +
+            error.message
+        );
+
+    } finally {
+        // 取得処理終了後に操作可能にする
+        notificationSwitches.forEach(checkbox => {
+            checkbox.disabled = false;
+        });
+    }
+}
+
+// ==============================
+// 通知設定保存
+// PUT /api/users/me/notification-settings
+// ==============================
+
+async function saveNotificationSettings() {
+
+    // 変更後の設定を取得
+    const settings = {
+        delay_notification: delayNotification.checked ? 1 : 0,
+        service_alert_notification: suspensionNotification.checked ? 1 : 0,
+        bus_time_notification: busNotification.checked ? 1 : 0
+    };
+
+    const response = await fetch(
+        `${API_BASE_URL}/users/me/notification-settings`,
+        {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(settings)
+        }
+    );
+
+    return await handleApiResponse(response);
+}
+
     // ==============================
-    // 通知設定
+    // 通知設定の変更イベント
     // ==============================
 
-    const notificationSwitches = [
-        "delayNotification",
-        "suspensionNotification",
-        "busNotification"
-    ];
+    notificationSwitches.forEach(checkbox => {
 
-    notificationSwitches.forEach(id => {
-        const checkbox = document.getElementById(id);
+        checkbox.addEventListener("change", async () => {
 
-        checkbox.addEventListener("change", () => {
-            console.log(
-                `${id}: ${checkbox.checked ? "ON" : "OFF"}`
+            // 変更前の状態を保存
+            const previousSettings = notificationSwitches.map(
+                item => item.checked
             );
+
+            // 保存中は操作できないようにする
+            notificationSwitches.forEach(item => {
+                item.disabled = true;
+            });
+
+            try {
+                console.log("通知設定を保存しています...");
+
+                const result = await saveNotificationSettings();
+
+                console.log("通知設定保存成功:", result.data);
+
+            } catch (error) {
+                console.error("通知設定保存エラー:", error);
+
+                // 保存に失敗した場合は変更前に戻す
+                notificationSwitches.forEach((item, index) => {
+                    item.checked = previousSettings[index];
+                });
+
+                alert(
+                    "通知設定の保存に失敗しました。\n\n" +
+                    error.message
+                );
+
+            } finally {
+                // 保存処理終了後に操作可能にする
+                notificationSwitches.forEach(item => {
+                    item.disabled = false;
+                });
+            }
         });
     });
+
+    // ==============================
+// お問い合わせ送信
+// POST /api/users/me/inquiries
+// ==============================
+
+async function submitInquiry(inquiryData) {
+    const response = await fetch(
+        `${API_BASE_URL}/users/me/inquiries`,
+        {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(inquiryData)
+        }
+    );
+
+    return await handleApiResponse(response);
+}
 
     // ==============================
     // HTMLエスケープ
@@ -1244,8 +1791,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // 初期処理
     // ==============================
 
+    // アプリ設定を読み込む
+    loadAppSettings();
+
+    // プロフィール・通学情報を読み込む
     loadProfile();
     loadStation();
     loadCommuterPass();
+    loadNotificationSettings();
 
 });

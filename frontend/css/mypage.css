@@ -560,3 +560,137 @@ button {
         font-size: 12px;
     }
 }
+
+
+/* ==============================
+   アプリ設定画面
+============================== */
+
+.app-setting-group {
+    margin-bottom: 22px;
+}
+
+.app-setting-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 9px;
+}
+
+.app-setting-description {
+    margin-top: 7px;
+    font-size: 11px;
+    color: #888;
+    line-height: 1.5;
+}
+
+.app-setting-note {
+    font-size: 11px;
+    color: #888;
+    margin-top: 8px;
+    line-height: 1.5;
+}
+
+/* ==============================
+   文字サイズ変更
+============================== */
+
+body[data-font-size="large"] .header__title,
+body[data-font-size="large"] .header__tag,
+body[data-font-size="large"] .page-heading h2 {
+    font-size: 1.15em;
+}
+
+body[data-font-size="large"] .page-heading p,
+body[data-font-size="large"] .profile-info h3,
+body[data-font-size="large"] .section-title,
+body[data-font-size="large"] .setting-content strong,
+body[data-font-size="large"] .menu-text,
+body[data-font-size="large"] .toggle-content strong,
+body[data-font-size="large"] .modal__body {
+    font-size: 1.15em;
+}
+
+body[data-font-size="extra-large"] .header__title,
+body[data-font-size="extra-large"] .header__tag,
+body[data-font-size="extra-large"] .page-heading h2 {
+    font-size: 1.3em;
+}
+
+body[data-font-size="extra-large"] .page-heading p,
+body[data-font-size="extra-large"] .profile-info h3,
+body[data-font-size="extra-large"] .section-title,
+body[data-font-size="extra-large"] .setting-content strong,
+body[data-font-size="extra-large"] .menu-text,
+body[data-font-size="extra-large"] .toggle-content strong,
+body[data-font-size="extra-large"] .modal__body {
+    font-size: 1.3em;
+}
+
+/* ==============================
+   ダークモード
+============================== */
+
+body[data-theme="dark"] {
+    background: #171923;
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .profile-card,
+body[data-theme="dark"] .setting-card,
+body[data-theme="dark"] .bottom__nav {
+    background: #252938;
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .menu-item {
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .item-divider {
+    background: #3a4050;
+}
+
+body[data-theme="dark"] .profile-info p,
+body[data-theme="dark"] .profile-label,
+body[data-theme="dark"] .setting-label,
+body[data-theme="dark"] .toggle-content p {
+    color: #b0b5c3;
+}
+
+body[data-theme="dark"] .modal__content {
+    background: #252938;
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .modal__header h3,
+body[data-theme="dark"] .modal__body,
+body[data-theme="dark"] .app-setting-group label {
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .modal-message,
+body[data-theme="dark"] .app-setting-description,
+body[data-theme="dark"] .app-setting-note {
+    color: #b0b5c3;
+}
+
+body[data-theme="dark"] .modal-input,
+body[data-theme="dark"] .modal-select {
+    background: #343a4b;
+    color: #f1f1f1;
+    border-color: #50586b;
+}
+
+body[data-theme="dark"] .modal-button.secondary {
+    background: #41485a;
+    color: #f1f1f1;
+}
+
+body[data-theme="dark"] .bottom__nav {
+    border-top-color: #3a4050;
+}
+
+body[data-theme="dark"] .edit-button {
+    background: #252938;
+}
