@@ -1,4 +1,3 @@
-
 'use strict';
 
 // HTML要素
@@ -8,9 +7,10 @@ const readAllBtn = document.getElementById('readAllBtn');
 
 // カテゴリー番号
 const categoryNames = {
-    '0': '重要',
-    '1': 'お知らせ',
-    '2': '一般'
+    '0': '運行・遅延',
+    '1': '学校・バス',
+    '2': '定期券',
+    '3': 'メンテナンス'
 };
 
 // 現在の通知データ
@@ -39,7 +39,10 @@ async function loadNotifications() {
             throw new Error(result.message || '通知を取得できませんでした。');
         }
 
-        notifications = result.data || [];
+        const dbNotifications = result.data || [];
+
+        const realtimeNotice = await fetchRealtimeDelayNotification();
+        notifications = realtimeNotice ? [realtimeNotice, ...dbNotifications] : dbNotifications;
 
         renderNotifications();
 
@@ -75,7 +78,7 @@ function renderNotifications() {
             String(notification.read_status) === '1';
 
         const category =
-            categoryNames[String(notification.category)] || '一般';
+            categoryNames[String(notification.category)] || '学校・バス';
 
         const card = document.createElement('article');
 
@@ -85,12 +88,14 @@ function renderNotifications() {
 
         const icon = document.createElement('div');
         icon.className = `notice-icon ${
-            category === '重要' ? 'important' :
-            category === 'お知らせ' ? 'bell' : 'information'
+            category === '運行・遅延' ? 'important' :
+            category === '学校・バス' ? 'bell' :
+            category === 'メンテナンス' ? 'maintenance' : 'information'
         }`;
         icon.textContent =
-            category === '重要' ? '!' :
-            category === 'お知らせ' ? '♧' : 'i';
+            category === '運行・遅延' ? '!' :
+            category === '学校・バス' ? '🔔' :
+            category === 'メンテナンス' ? '⚙' : 'i';
 
         const content = document.createElement('div');
         content.className = 'notice-content';
@@ -142,6 +147,13 @@ async function markAsRead(notificationId) {
         notification.read_status === 'read' ||
         String(notification.read_status) === '1'
     ) {
+        return;
+    }
+
+    if (notification.isRealtime) {
+        notification.read_status = 'read';
+        sessionStorage.setItem(`read_${notificationId}`, '1');
+        renderNotifications();
         return;
     }
 
@@ -233,6 +245,87 @@ function updateUnreadCount() {
 
         count.textContent = countNumber;
     });
+}
+
+// 遅延・運行情報のリアルタイム通知を取得
+async function fetchRealtimeDelayNotification() {
+    const suigunStations = [
+        '常陸青柳', '常陸津田', '後台', '下菅谷', '中菅谷', '上菅谷',
+        '常陸鴻巣', '瓜連', '静', '常陸大宮', '玉川村', '野上原',
+        '山方宿', '中舟生', '下小川', '西金', '上小川', '袋田',
+        '常陸大子', '下野宮', '南酒出', '額田', '河合', '谷河原', '常陸太田'
+    ];
+
+    const mitoStations = [
+        '宍戸', '笠間', '稲田', '福原', '羽黒', '岩瀬', '大和',
+        '新治', '下館', '玉戸', '川島', '東結城', '結城', '小田林'
+    ];
+
+    try {
+        // ユーザー利用駅を取得
+        let stationName = '土浦';
+        const stationRes = await fetch(`${API_BASE_URL}/user/station`, {
+            method: 'GET',
+            credentials: 'include'
+        });
+        if (stationRes.ok) {
+            const sData = await stationRes.json();
+            let raw = sData.stationName || sData.stationName || sData.station || '土浦';
+            if (typeof raw === 'object' && raw !== null) {
+                raw = raw.stationName || raw.station || '土浦';
+            }
+            if (typeof raw === 'string') stationName = raw;
+        }
+
+        // 利用駅から路線を判定
+        const isSuigun = suigunStations.includes(stationName);
+        const isMito = mitoStations.includes(stationName);
+        const routeType = isSuigun ? 'suigun' : (isMito ? 'mito' : 'joban');
+        const routeName = isSuigun ? '水郡線' : (isMito ? '水戸線' : '常磐線');
+
+        // 遅延テストに対応
+        const testDelay = (typeof TEST_MODE_ROUTE_DELAYS !== 'undefined' && TEST_MODE_ROUTE_DELAYS[routeType] !== null) ? TEST_MODE_ROUTE_DELAYS[routeType] : (typeof TEST_MODE_DELAY !== 'undefined' ? TEST_MODE_DELAY : null);
+
+        const isTestSuspended = typeof TEST_MODE_SUSPENDED !== 'undefined' && TEST_MODE_SUSPENDED === true;
+
+        // 遅延API呼び出し
+        let fetchUrl = '';
+        if (isSuigun) {
+            fetchUrl = testDelay !== null ? `${API_BASE_URL}/suigun-status?testDelay=${testDelay}` : `${API_BASE_URL}/suigun-status`;
+        } else if (isMito) {
+            fetchUrl = testDelay !== null ? `${API_BASE_URL}/mito-status?testDelay=${testDelay}` : `${API_BASE_URL}/mito-status`;
+        } else {
+            fetchUrl = testDelay !== null ? `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}&testDelay=${testDelay}` : `${API_BASE_URL}/train-status?station=${encodeURIComponent(stationName)}`;
+        }
+
+        const res = await fetch(fetchUrl);
+        if (!res.ok) return null;
+        const trainData = await res.json();
+
+        const statusText = String(trainData.status || trainData.trainStatus || trainData.message || '');
+        const isSuspended = isTestSuspended || trainData.isCanceled === true || /運転見合わせ|運転停止|運休|運行停止/.test(statusText);
+
+        const delayMinutes = Number(trainData.delayMinutes || 0);
+
+        // 平常運転ならお知らせに表示させない
+        if (!isSuspended && delayMinutes <= 0) return null;
+
+        const realtimeId = `realtime-${routeType}-${isSuspended ? 'suspended' : delayMinutes}`;
+        const isAlreadyRead = Boolean(sessionStorage.getItem(`read_${realtimeId}`));
+
+        return {
+            notification_id: realtimeId,
+            title: isSuspended ? `${routeName} 運転見合わせのお知らせ` : `${routeName} 遅延のお知らせ`,
+            content: isSuspended ? `${stationName}駅を通る${routeName}は現在、運転見合わせ中です。運転再開情報をご確認下さい。` : `${stationName}駅を通る${routeName}で${delayMinutes}分程度の遅延が発生しています。`,
+            category: 0,
+            created_at: new Date().toISOString(),
+            read_status: isAlreadyRead ? 'read' : 'unread',
+            isRealtime: true
+        };
+    } catch (error) {
+        console.error('リアルタイム遅延情報の取得エラー:', error);
+        return null;
+    }
 }
 
 // 画面を開いたときに通知を取得

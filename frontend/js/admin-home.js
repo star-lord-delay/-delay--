@@ -1,3 +1,11 @@
+// カテゴリ番号と日本語名の対応
+const CATEGORY_TO_LABEL = {
+    '0': '運行・遅延',
+    '1': '学校・バス',
+    '2': '定期券',
+    '3': 'メンテナンス'
+};
+
 // ダッシュボードのデータ取得表示
 document.addEventListener('DOMContentLoaded', async () => {
     await loadDashboardSummary();
@@ -12,12 +20,12 @@ async function loadDashboardSummary() {
             credentials: 'include'
         });
 
-        if (res.ok) return;
+        if (!res.ok) return;
 
         const data = await res.json();
         const summary = data.summary || data;
 
-        const setCount = (id, count) => {
+        const setCount = (id, value) => {
             const el = document.getElementById(id);
             if (el && value !== undefined) el.textContent = value;
         };
@@ -47,12 +55,15 @@ async function loadRecentNotifications() {
         }
 
         const result = await res.json();
-        const notifications = (result.data || result || []).slice(0, 5);
+        const dbNotifications = result.data || result || [];
+        const realtimeNotices = await fetchAllRealtimeDelaysForAdmin();
+        const allNotifications = [...realtimeNotices, ...dbNotifications];
+        const notifications = allNotifications.slice(0, 5);
 
         // 公開中のお知らせ件数がサマリー未取得なら、サマリーの件数を更新
         const activeCountEl = document.getElementById('activeNotifications');
-        if (activeCountEl && activeCountEl.textContent === '0') {
-            activeCountEl.textContent = notifications.length;
+        if (activeCountEl) {
+            activeCountEl.textContent = allNotifications.length;
         }
 
         if (notifications.length === 0) {
@@ -69,7 +80,8 @@ async function loadRecentNotifications() {
         tbody.innerHTML = notifications.map(n => {
             const title = escapeHtml(n.title || '無題のお知らせ');
             const body = escapeHtml(n.message || n.content || n.body || '');
-            const category = escapeHtml(n.category || 'お知らせ');
+            const categoryLabel = CATEGORY_TO_LABEL[String(n.category)] || '学校・バス';
+            const categoryClass = getCategoryClass(categoryLabel);
             const status = escapeHtml(n.status || '公開中');
             const period = formatPeriod(n.start_date || n.created_at, n.end_date);
 
@@ -79,7 +91,7 @@ async function loadRecentNotifications() {
                         <div class="notice-title">${title}</div>
                         <div class="notice-body">${body}</div>
                     </td>
-                    <td><span class="cat-badge cat-important">${category}</span></td>
+                    <td><span class="cat-badge ${categoryClass}">${escapeHtml(categoryLabel)}</span></td>
                     <td><span class="state-text">${status}</span></td>
                     <td class="date-cell">${period}</td>
                 </tr>
@@ -125,4 +137,71 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+// リアルタイム遅延取得
+function getCategoryClass(category) {
+    switch (category) {
+        case '運行・遅延': return 'cat-important';
+        case '学校・バス': return 'cat-notice';
+        case '定期券': return 'cat-general';
+        case 'メンテナンス': return 'cat-maintenance';
+        default: return 'cat-general';
+    }
+}
+
+async function fetchAllRealtimeDelaysForAdmin() {
+    const routes = [
+        { routeId: 1, key: 'joban', name: '常磐線', endpoint: '/train-status?station=土浦' },
+        { routeId: 2, key: 'suigun', name: '水郡線', endpoint: '/suigun-status' },
+        { routeId: 3, key: 'mito', name: '水戸線', endpoint: '/mito-status' }
+    ];
+
+    const isTestSuspended = typeof TEST_MODE_SUSPENDED !== 'undefined' && TEST_MODE_SUSPENDED === true;
+
+    const results = await Promise.all(routes.map(async (r) => {
+        try {
+            const testDelay = (typeof TEST_MODE_ROUTE_DELAYS !== 'undefined' && TEST_MODE_ROUTE_DELAYS[r.key] !== null) ? TEST_MODE_ROUTE_DELAYS[r.key] : (typeof TEST_MODE_DELAY !== 'undefined' ? TEST_MODE_DELAY : null);
+
+            let url = `${API_BASE_URL}${r.endpoint}`;
+            if (testDelay !== null) {
+                url += (url.includes('?') ? '&' : '?') + `testDelay=${testDelay}`;
+            }
+
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            const data = await res.json();
+
+            const statusText = String(data.status || data.trainStatus || data.message || '');
+            const isSuspended =
+                isTestSuspended ||
+                data.isCanceled === true ||
+                data.isSuspended === true ||
+                /運転見合わせ|運転停止|運休|運行停止/.test(statusText);
+
+            const delayMinutes = Number(data.delayMinutes || 0);
+            if (!isSuspended && delayMinutes <= 0) return null;
+
+            return {
+                notification_id: `realtime-${r.key}`,
+                route_id: r.routeId,
+                route_name: r.name,
+                title: isSuspended
+                    ? `${r.name} 運転見合わせのお知らせ`
+                    : `${r.name} 遅延のお知らせ`,
+                content: isSuspended
+                    ? `${r.name}は現在、運転見合わせ中です。`
+                    : `${r.name}で${delayMinutes}分程度の遅延が発生しています。`,
+                category: '0',
+                status: 'リアルタイム配信中',
+                start_date: new Date().toISOString(),
+                end_date: null,
+                isRealtime: true
+            };
+        } catch (error) {
+            console.error(`${r.name}の遅延情報取得エラー:`, error);
+            return null;
+        }
+    }));
+    return results.filter(Boolean);
 }

@@ -119,7 +119,7 @@ exports.getBusSchedule = async (req, res, next) => {
       "宍戸": "Shishido", "笠間": "Kasama", "稲田": "Inada", "福原": "Fukuhara",
       "羽黒": "Haguro", "岩瀬": "Iwase", "大和": "Yamato", "新治": "Niihari",
       "下館": "Shimodate", "玉戸": "Tamado", "川島": "Kawashima", "東結城": "Higashiyuki",
-      "結城": "Yuki", "小田林": "Otabayashi", "小山": "Oyama"
+      "結城": "Yuki", "小田林": "Otabayashi"
     };
 
     //各駅から水戸駅までの時間//
@@ -140,7 +140,7 @@ exports.getBusSchedule = async (req, res, next) => {
       // 水戸線
       "宍戸": 20, "笠間": 25, "稲田": 30, "福原": 35, "羽黒": 40, "岩瀬": 45, 
       "大和": 50, "新治": 55, "下館": 60, "玉戸": 65, "川島": 70, "東結城": 75,
-      "結城": 80, "小田林": 85, "小山": 90
+      "結城": 80, "小田林": 85
     };
 
 
@@ -155,7 +155,7 @@ exports.getBusSchedule = async (req, res, next) => {
       "南酒出", "額田", "河合", "谷河原", "常陸太田"
     ];
     const mitoStations = [
-      "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林", "小山"
+      "宍戸", "笠間", "稲田", "福原", "羽黒", "岩瀬", "大和", "新治", "下館", "玉戸", "川島", "東結城", "結城", "小田林"
     ]
     const jobanInboundStations = [
       "勝田", "佐和", "東海", "大甕", "常陸多賀", "日立", "小木津", "十王", "高萩", "南中郷", "磯原", "大津港"
