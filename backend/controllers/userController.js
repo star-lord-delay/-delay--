@@ -6,6 +6,7 @@ const UserStation = require('../models/UserStation');
 const CommuterPass = require('../models/CommuterPass');
 const NotificationSettings = require('../models/NotificationSettings');
 const Inquiry = require('../models/Inquiry');
+const EmergencyContact = require('../models/EmergencyContact');
 
 // 日付が YYYY-MM-DD 形式の正しい日付か確認
 const isValidDate = (date) => {
@@ -549,6 +550,137 @@ exports.submitInquiry = async (req, res) => {
             success: false,
             message: 'お問い合わせの送信に失敗しました。',
             errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
+
+/* ==============================
+   緊急連絡先管理
+============================== */
+
+// 緊急連絡先を取得
+exports.getMyEmergencyContact = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+
+        const contact = await EmergencyContact.findByUserId(userId);
+
+        return res.json({
+            success: true,
+            data: contact
+        });
+
+    } catch (error) {
+        console.error('緊急連絡先取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '緊急連絡先の取得に失敗しました。'
+        });
+    }
+};
+
+
+// 緊急連絡先を登録・更新
+exports.saveMyEmergencyContact = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+        const { contactName, phoneNumber } = req.body;
+
+        // 入力チェック
+        if (
+            typeof contactName !== 'string' ||
+            typeof phoneNumber !== 'string'
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: '名前と電話番号を入力してください。'
+            });
+        }
+
+        const name = contactName.trim();
+        const phone = phoneNumber.trim();
+
+        if (!name || !phone) {
+            return res.status(400).json({
+                success: false,
+                message: '名前と電話番号を入力してください。'
+            });
+        }
+
+        if (name.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: '名前は100文字以内で入力してください。'
+            });
+        }
+
+        // 電話番号の形式チェック
+        if (!/^[0-9+\-()\s]{9,20}$/.test(phone)) {
+            return res.status(400).json({
+                success: false,
+                message: '電話番号を正しく入力してください。'
+            });
+        }
+
+        await EmergencyContact.saveForUser(userId, name, phone);
+
+        return res.json({
+            success: true,
+            message: '緊急連絡先を保存しました。'
+        });
+
+    } catch (error) {
+        console.error('緊急連絡先保存エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '緊急連絡先の保存に失敗しました。'
+        });
+    }
+};
+
+
+// 緊急連絡先を削除
+exports.deleteMyEmergencyContact = async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしてください。'
+            });
+        }
+
+        const userId = req.session.user.user_id;
+
+        await EmergencyContact.deleteByUserId(userId);
+
+        return res.json({
+            success: true,
+            message: '緊急連絡先を削除しました。'
+        });
+
+    } catch (error) {
+        console.error('緊急連絡先削除エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: '緊急連絡先の削除に失敗しました。'
         });
     }
 };
