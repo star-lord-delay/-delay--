@@ -105,68 +105,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return await handleApiResponse(response);
     }
 
-
-// ==============================
-// 緊急連絡先取得
-// GET /api/users/me/emergency-contact
-// ==============================
-
-async function loadEmergencyContact() {
-    const response = await fetch(
-        `${API_BASE_URL}/users/me/emergency-contact`,
-        {
-            method: "GET",
-            credentials: "include"
-        }
-    );
-
-    return await handleApiResponse(response);
-}
-
-
-// ==============================
-// 緊急連絡先保存・更新
-// PUT /api/users/me/emergency-contact
-// ==============================
-
-async function saveEmergencyContact(contactName, phoneNumber) {
-    const response = await fetch(
-        `${API_BASE_URL}/users/me/emergency-contact`,
-        {
-            method: "PUT",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                contactName: contactName,
-                phoneNumber: phoneNumber
-            })
-        }
-    );
-
-    return await handleApiResponse(response);
-}
-
-
-// ==============================
-// 緊急連絡先削除
-// DELETE /api/users/me/emergency-contact
-// ==============================
-
-async function deleteEmergencyContact() {
-    const response = await fetch(
-        `${API_BASE_URL}/users/me/emergency-contact`,
-        {
-            method: "DELETE",
-            credentials: "include"
-        }
-    );
-
-    return await handleApiResponse(response);
-}
-
-
     // ==============================
     // プロフィール取得
     // ==============================
@@ -1543,33 +1481,15 @@ async function deleteEmergencyContact() {
         );
     });
 
-
     // ==============================
     // 緊急連絡先
     // ==============================
 
-    document.getElementById("emergencyBtn").addEventListener("click", async () => {
-
-        try {
-            // 登録済みの緊急連絡先を取得
-            const result = await loadEmergencyContact();
-        const contact = result.data;
-
-        const contactName = contact?.contact_name || "";
-        const phoneNumber = contact?.phone_number || "";
-
-        // 登録済みかどうかで画面タイトルを変更
-        const modalTitleText = contact
-            ? "緊急連絡先の編集"
-            : "緊急連絡先の登録";
+    document.getElementById("emergencyBtn").addEventListener("click", () => {
 
         openModal(
-            modalTitleText,
+            "緊急連絡先",
             `
-                <p class="modal-message">
-                    緊急時に連絡する相手を登録してください。
-                </p>
-
                 <div class="modal-input-group">
                     <label for="emergencyName">連絡先の名前</label>
                     <input
@@ -1577,140 +1497,32 @@ async function deleteEmergencyContact() {
                         id="emergencyName"
                         class="modal-input"
                         placeholder="例：保護者"
-                        maxlength="100"
-                            value="${escapeHTML(contactName)}"
                     >
                 </div>
 
                 <div class="modal-input-group">
                     <label for="emergencyPhone">電話番号</label>
-                        <input
-                            type="tel"
-                            id="emergencyPhone"
-                            class="modal-input"
-                            placeholder="例：090-0000-0000"
-                            maxlength="20"
-                            value="${escapeHTML(phoneNumber)}"
-                        >
-                    </div>
+                    <input
+                        type="tel"
+                        id="emergencyPhone"
+                        class="modal-input"
+                        placeholder="例：090-0000-0000"
+                    >
+                </div>
 
-                    <p class="modal-message">
-                        登録できる緊急連絡先は1人です。
-                    </p>
-                `,
-                [
-                    {
-                        text: "閉じる",
-                        type: "secondary",
-                        action: closeModal
-                    },
-
-                    ...(contact ? [{
-                        text: "削除",
-                        type: "secondary",
-                        action: async () => {
-
-                            if (!confirm("緊急連絡先を削除しますか？")) {
-                                return;
-                            }
-
-                            const deleteButton = modalFooter.querySelector(
-                                ".modal-button.secondary"
-                            );
-
-                            try {
-                                deleteButton.disabled = true;
-                                deleteButton.textContent = "削除中...";
-
-                                await deleteEmergencyContact();
-
-                                closeModal();
-
-                                alert("緊急連絡先を削除しました。");
-
-                            } catch (error) {
-                                console.error("緊急連絡先削除エラー:", error);
-
-                                alert(
-                                    "緊急連絡先の削除に失敗しました。\n\n" +
-                                    error.message
-                                );
-
-                                deleteButton.disabled = false;
-                                deleteButton.textContent = "削除";
-                            }
-                        }
-                    }] : []),
-
-                    {
-                        text: "保存",
-                        type: "primary",
-                        action: async () => {
-
-                            const name = document
-                                .getElementById("emergencyName")
-                                .value.trim();
-
-                            const phone = document
-                                .getElementById("emergencyPhone")
-                                .value.trim();
-
-                            if (!name || !phone) {
-                                alert("名前と電話番号を入力してください。");
-                                return;
-                            }
-
-                            if (!/^[0-9+\-()\s]{9,20}$/.test(phone)) {
-                                alert("電話番号を正しく入力してください。");
-                                return;
-                            }
-
-                            const saveButton = modalFooter.querySelector(
-                                ".modal-button.primary"
-                            );
-
-                            if (saveButton.disabled) return;
-
-                            try {
-                                saveButton.disabled = true;
-                                saveButton.textContent = "保存中...";
-
-                                await saveEmergencyContact(name, phone);
-
-                                closeModal();
-
-                                alert(
-                                    contact
-                                        ? "緊急連絡先を更新しました。"
-                                        : "緊急連絡先を登録しました。"
-                                );
-
-                            } catch (error) {
-                                console.error("緊急連絡先保存エラー:", error);
-
-                                alert(
-                                    "緊急連絡先の保存に失敗しました。\n\n" +
-                                    error.message
-                                );
-
-                                saveButton.disabled = false;
-                                saveButton.textContent = "保存";
-                            }
-                        }
-                    }
-                ]
-            );
-
-        } catch (error) {
-            console.error("緊急連絡先取得エラー:", error);
-
-            alert(
-                "緊急連絡先を取得できませんでした。\n\n" +
-                error.message
-            );
-        }
+                <p class="modal-message">
+                    緊急連絡先の保存機能は今後実装予定です。
+                </p>
+            `,
+            [
+                {
+                    text: "閉じる",
+                    type: "primary",
+                    action: closeModal
+                }
+            ]
+        );
     });
-
 
     // ==============================
     // ログアウト

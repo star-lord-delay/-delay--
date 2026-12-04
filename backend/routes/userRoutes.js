@@ -52,11 +52,6 @@ router.put(
     controller.saveMyNotificationSettings
 );
 
-// 緊急連絡先
-router.get('/me/emergency-contact', controller.getMyEmergencyContact);
-router.put('/me/emergency-contact', controller.saveMyEmergencyContact);
-router.delete('/me/emergency-contact', controller.deleteMyEmergencyContact);
-
 // ==============================
 // お問い合わせ
 // ==============================
