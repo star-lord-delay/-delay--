@@ -13,6 +13,11 @@ const categoryNames = {
     '3': 'メンテナンス'
 };
 
+// 詳細モーダルの取得
+const detailModal = document.getElementById('noticeDetailModal');
+const detailModalClose = document.getElementById('detailModalClose');
+const detailModalOkBtn = document.getElementById('detailModalOkBtn');
+
 // 現在の通知データ
 let notifications = [];
 let selectedCategory = 'すべて';
@@ -124,8 +129,9 @@ function renderNotifications() {
         card.appendChild(content);
         card.appendChild(dot);
 
-        // 通知をクリックしたら既読にする
+        // 詳細モーダルの中央に表示、未読なら既読に
         card.addEventListener('click', () => {
+            openNotificationDetail(notification);
             markAsRead(notification.notification_id);
         });
 
@@ -326,6 +332,61 @@ async function fetchRealtimeDelayNotification() {
         console.error('リアルタイム遅延情報の取得エラー:', error);
         return null;
     }
+}
+
+// 詳細モーダルの開閉処理
+function openNotificationDetail(notification) {
+    if (!detailModal || !notification) return;
+
+    const categoryLabel = categoryNames[String(notification.category)] || '学校・バス';
+    const badgeEl = document.getElementById('detailModalCategory');
+    const titleEl = document.getElementById('detailModalTitle');
+    const dateEl = document.getElementById('detailModalDate');
+    const contentEl = document.getElementById('detailModalContent');
+
+    if (badgeEl) {
+        badgeEl.textContent = categoryLabel;
+        badgeEl.className = 'detail-modal-badge';
+        if (categoryLabel === '運行・遅延') badgeEl.classList.add('is-delay');
+        if (categoryLabel === 'メンテナンス') badgeEl.classList.add('is-maintenance');
+    }
+
+    if (titleEl) {
+        titleEl.textContent = notification.title || 'お知らせ';
+    }
+
+    const rawDate = notification.start_date || notification.created_at;
+    if (dateEl) {
+        dateEl.textContent = rawDate ? `配信日時：${new Date(rawDate).toLocaleString('ja-JP')}` : '';
+    }
+
+    if (contentEl) {
+        contentEl.textContent = notification.content || '';
+    }
+
+    detailModal.hidden = false;
+}
+
+function closeNotificationDetail() {
+    if (detailModal) {
+        detailModal.hidden = true;
+    }
+}
+
+if (detailModalClose) {
+    detailModalClose.addEventListener('click', closeNotificationDetail);
+}
+
+if (detailModalOkBtn) {
+    detailModalOkBtn.addEventListener('click', closeNotificationDetail);
+}
+
+if (detailModal) {
+    detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) {
+            closeNotificationDetail();
+        }
+    });
 }
 
 // 画面を開いたときに通知を取得

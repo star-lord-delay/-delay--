@@ -41,7 +41,6 @@
 </div>
     </div>
 
-    <!-- お知らせ一覧 -->
 <!-- お知らせ一覧 -->
 <main class="notification-list" id="notificationList">
     <p id="loadingMessage">お知らせを読み込んでいます...</p>
@@ -80,11 +79,26 @@
         </svg>
         <span>マイページ</span>
     </a>
-
 </nav>
 
+<!-- お知らせ詳細モーダル -->
+<div id="noticeDetailModal" class="detail-modal-overlay" hidden>
+        <div class="detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+            <div class="detail-modal-header">
+                <span id="detailModalCategory" class="detail-modal-badge">お知らせ</span>
+                <button type="button" id="detailModalClose" class="detail-modal-close" aria-label="閉じる">×</button>
+            </div>
+            <h2 id="detailModalTitle" class="detail-modal-title"></h2>
+            <p id="detailModalDate" class="detail-modal-date"></p>
+            <div id="detailModalContent" class="detail-modal-content"></div>
+            <div class="detail-modal-footer">
+                <button type="button" id="detailModalOkBtn" class="detail-modal-ok-btn">閉じる</button>
+            </div>
+        </div>
+    </div>
 
 </div>
+
 <script src="../config/config.js"></script>
 <script src="../js/notification.js"></script>
 <script src="../js/app-settings.js"></script>
