@@ -173,17 +173,23 @@ exports.getBusSchedule = async (req, res, next) => {
 // 遅延計算 //
       for (const tTime of nextTrain) {
         const [tH, tM] = tTime.split(':').map(Number);
-        // 電車の発車時刻 ＋ 乗車時間 ＋ 遅延分数 ＋ 徒歩5分 ＝ バスターミナル到着時刻
-        const totalMins = (tH * 60) + tM + travelMins + delay + 5;
-        const aH = Math.floor(totalMins / 60) % 24;
-        const aM = totalMins % 60;
+        //水戸駅到着時刻
+        const arriveMins = (tH * 60) + tM + travelMins + delay;
+        const aH = Math.floor(arriveMins / 60) % 24;
+        const aM = arriveMins % 60;
         const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
 
-        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay, aTime);
+        // バス判定（水戸着　+５分）
+        const busBoardMins = arriveMins + 5;
+        const bH = Math.floor(busBoardMins / 60) % 24;
+        const bM = busBoardMins % 60;
+        const busBoardTime = `${String(bH).padStart(2, '0')}:${String(bM).padStart(2, '0')}`;
+
+        const schedule = await Dashboard.findNextBus(trimStation, weekday, delay, busBoardTime);
         const rawTime = schedule ? (schedule.bus_departure_time || schedule.busTime || schedule.adjusted_arrival_time) : null;
         let fBusTime = rawTime ? String(rawTime).slice(0, 5) : "利用できるバスがありません";
 
-        if (fBusTime !== "利用できるバスがありません" && fBusTime < aTime) {
+        if (fBusTime !== "利用できるバスがありません" && fBusTime < busBoardTime) {
           fBusTime = "利用できるバスがありません";
         }
         candidatesList.push({ trainTime: tTime, arriveTime: aTime, busTime: fBusTime});
@@ -219,28 +225,61 @@ exports.getBusSchedule = async (req, res, next) => {
           }
         }
 
-          if (timeData && timeData.length > 0) {
-            const targetTimetableObj = timeData.find(d => 
-              d["odpt:calendar"] && d["odpt:calendar"].includes("Weekday")
-            ) || timeData[0];
-            const timetable = targetTimetableObj["odpt:stationTimetableObject"] || [];
-            const futureTrains = timetable.filter(t => t["odpt:departureTime"] >= currentTimeStr);
-            const nextTrain = futureTrains.slice(0, 4);
+        let combinedTimetable = [];
+
+        if (timeData && timeData.length > 0) {
+          const targetTimetableObj = timeData.find(d =>
+            d["odpt:calendar"] && d["odpt:calendar"].includes(isHoliday ? "Holiday" : "Weekday")
+          ) || timeData[0];
+
+          // 特急（LimitedExpress）を除外したい場合はここでフィルタリング可能
+          combinedTimetable = (targetTimetableObj["odpt:stationTimetableObject"] || []).filter(
+            t => t["odpt:trainType"] !== "odpt.TrainType:JR-East.LimitedExpress"
+          );
+        }
+
+        // 友部・内原・赤塚の場合、mito_timetable.json にある水戸線直通便も合体する
+        if (Array.isArray(mitoData[trimStation])) {
+          mitoData[trimStation].forEach(depTime => {
+            combinedTimetable.push({ "odpt:departureTime": depTime });
+          });
+        }
+
+        // 重複を除いて発車時刻順にソート
+        const uniqueMap = new Map();
+        combinedTimetable.forEach(t => {
+          const dep = t["odpt:departureTime"];
+          if (dep && !uniqueMap.has(dep)) {
+            uniqueMap.set(dep, t);
+          }
+        });
+        const timetable = Array.from(uniqueMap.values()).sort((a, b) =>
+          a["odpt:departureTime"].localeCompare(b["odpt:departureTime"])
+        );
+
+        if (timetable.length > 0) {
+          const futureTrains = timetable.filter(t => t["odpt:departureTime"] >= currentTimeStr);
+          const nextTrain = futureTrains.slice(0, 4);
 
             for (const train of nextTrain) {
               const tTime = train["odpt:departureTime"];
               const [tH, tM] = tTime.split(':').map(Number);
 
-              const totalMins = (tH * 60) + tM + travelMins + delay + 5;
-              const aH = Math.floor(totalMins / 60) % 24;
-              const aM = totalMins % 60;
+              const arriveMins = (tH * 60) + tM + travelMins + delay;
+              const aH = Math.floor(arriveMins / 60) % 24;
+              const aM = arriveMins % 60;
               const aTime = `${String(aH).padStart(2, '0')}:${String(aM).padStart(2, '0')}`;
 
-              const schedule = await Dashboard.findNextBus(station.trim(), weekday, delay, aTime);
+              const busBoardMins = arriveMins + 5;
+              const bH = Math.floor(busBoardMins / 60) % 24;
+              const bM = busBoardMins % 60;
+              const busBoardTime = `${String(bH).padStart(2, '0')}:${String(bM).padStart(2, '0')}`;
+
+              const schedule = await Dashboard.findNextBus(station.trim(), weekday, delay, busBoardTime);
               const rawTime = schedule ? (schedule.bus_departure_time || schedule.bus_time || schedule.adjusted_arrival_time) : null;
               let fBusTime = rawTime ? String(rawTime).slice(0, 5) : "利用できるバスがありません";
 
-              if (fBusTime !== "利用できるバスがありません" && fBusTime < aTime) {
+              if (fBusTime !== "利用できるバスがありません" && fBusTime < busBoardTime) {
                 fBusTime = "利用できるバスがありません";
               }
 
