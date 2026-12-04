@@ -11,9 +11,10 @@ body {
     height: 100vh;
     min-height: 100vh;
     margin: 0 auto;
-    font-family: "Helvetica Neue", Arial,
-        "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
     background-color: #f8f8ff;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+    color: #000000;
     overflow: hidden;
 }
 
@@ -41,7 +42,7 @@ body {
 
 .header h1 {
     font-size: 30px;
-    font-weight: 500;
+    font-weight: bold;
 }
 
 .read-all {
@@ -211,12 +212,12 @@ body {
     transform: translateX(-50%);
     width: 100%;
     max-width: 480px;
-    height: 72px;
     background-color: #fff;
     border-top: 1px solid #e0e0e0;
     display: flex;
     justify-content: space-around;
     align-items: center;
+    height: 60px;
     z-index: 100;
 }
 
@@ -224,42 +225,51 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     text-decoration: none;
     color: #9ca3af;
-    font-size: 14px;
-    font-weight: normal;
-    gap: 2px;
+    font-size: 10px;
+    font-weight: bold;
+    gap: 4px;
     flex: 1;
-    height: 100%;
     position: relative;
 }
 
 .nav__item.active {
-    color: #1760f5;
+    color: #4169e1;
 }
 
 .nav__item svg {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
 }
 
 .nav-icon-wrapper {
     position: relative;
-    display: flex;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-icon-wrapper svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
 }
 
 .nav-badge {
+    display: none;
     position: absolute;
     top: -5px;
     right: -8px;
-    background-color: #ff3045;
-    color: white;
-    font-size: 12px;
-    width: 20px;
-    height: 20px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    background-color: #ef4444;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
     border-radius: 50%;
-    display: flex;
     justify-content: center;
     align-items: center;
 }
@@ -282,11 +292,4 @@ body {
 .category-area::-webkit-scrollbar-thumb {
     background: #999;
     border-radius: 10px;
-}
-
-@media (min-width: 491px) {
-    .notification-app {
-        border-left: 1px solid #ddd;
-        border-right: 1px solid #ddd;
-    }
 }

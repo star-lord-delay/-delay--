@@ -457,14 +457,14 @@ async function fetchAllRealtimeDelaysForAdmin() {
             const isSuspended = isTestSuspended || data.isCanceled === true || data.isSuspended === true || /運転見合わせ|運転停止|運休|運行停止/.test(statusText);
 
             const delayMinutes = Number(data.delayMinutes || 0);
-            if (isSuspended && delayMinutes <= 0) return null;
+            if (!isSuspended && delayMinutes <= 0) return null;
 
             return {
                 notification_id: `realtime-${r.key}`,
                 route_id: r.routeId,
                 route_name: r.name,
                 title: isSuspended ? `${r.name} 運転見合わせのお知らせ` : `${r.name} 遅延のお知らせ`,
-                content: isSuspended ? `${r.name}は現在、運転合わせ中です。` : `${r.name}で${delayMinutes}分程度の遅延が発生しています。`,
+                content: isSuspended ? `${r.name}は現在、運転見合わせ中です。` : `${r.name}で${delayMinutes}分程度の遅延が発生しています。`,
                 category: '0',
                 status: '公開中',
                 target_audience: '1',
