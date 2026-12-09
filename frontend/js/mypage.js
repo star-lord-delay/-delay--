@@ -1482,49 +1482,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==============================
-    // 緊急連絡先
-    // ==============================
-
-    document.getElementById("emergencyBtn").addEventListener("click", () => {
-
-        openModal(
-            "緊急連絡先",
-            `
-                <div class="modal-input-group">
-                    <label for="emergencyName">連絡先の名前</label>
-                    <input
-                        type="text"
-                        id="emergencyName"
-                        class="modal-input"
-                        placeholder="例：保護者"
-                    >
-                </div>
-
-                <div class="modal-input-group">
-                    <label for="emergencyPhone">電話番号</label>
-                    <input
-                        type="tel"
-                        id="emergencyPhone"
-                        class="modal-input"
-                        placeholder="例：090-0000-0000"
-                    >
-                </div>
-
-                <p class="modal-message">
-                    緊急連絡先の保存機能は今後実装予定です。
-                </p>
-            `,
-            [
-                {
-                    text: "閉じる",
-                    type: "primary",
-                    action: closeModal
-                }
-            ]
-        );
-    });
-
-    // ==============================
     // ログアウト
     // ==============================
 
