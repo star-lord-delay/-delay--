@@ -49,6 +49,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/user', require('./routes/userStationRoutes'));
+app.use('/api/admin-settings', require('./routes/adminSettingsRoutes'));
 app.use('/api/train-status', require('./routes/trainStatusRoutes'));
 app.use('/api/suigun-status', require('./routes/suigunStatusRoutes'));
 app.use('/api/mito-status', require('./routes/mitoStatusRoutes'));
