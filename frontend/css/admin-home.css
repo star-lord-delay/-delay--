@@ -940,3 +940,65 @@ body {
         padding: 14px 16px;
     }
 }
+
+/* ===== スクールバス管理画面用スタイル ===== */
+.bus-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.bus-panel-header {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.bus-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bus-service-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.bus-time-text {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.03em;
+}
+
+.bus-time-split {
+    justify-content: flex-start;
+}
+
+.bus-custom-time-wrap {
+    width: 110px;
+}
+
+.bus-custom-time-list {
+    bottom: auto;
+    top: calc(100% + 4px);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+}
+
+.bus-form-hint {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 4px;
+    line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+    .bus-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
