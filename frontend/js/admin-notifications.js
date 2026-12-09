@@ -58,6 +58,7 @@ function getCategoryLabel(category) {
 
 // DBの値から配信対象を取得
 function getTargetLabel(n) {
+    if (!n.isRealtime && String(n.category) !== '0') return '全員';
     if (String(n.target_audience) === '0') return '全員';
     if (n.route_name) return `${n.route_name}利用者`;
     if (Number(n.route_id) === 1) return '常磐線利用者';
@@ -105,7 +106,7 @@ function renderTable(list) {
         const body = escapeHtml(n.message || n.content || n.body || '');
         const category = getCategoryLabel(n.category);
         const status = escapeHtml(n.status || '公開中');
-        const start = formatDateCell(n.start_date || n.created_at);
+        const start = formatDateCell(n.start_date);
         const end = formatDateCell(n.end_date);
         const target = escapeHtml(getTargetLabel(n));
 
@@ -138,12 +139,42 @@ function renderTable(list) {
     }).join('');
 }
 
+function getNowParts() {
+    const now = new Date();
+    return {
+        dateStr: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
+        hourStr: String(now.getHours()).padStart(2, '0'),
+        minStr: String(now.getMinutes()).padStart(2, '0')
+    };
+}
+
 // モーダルのイベント設定
 function setupModalEvents() {
     const modal = document.getElementById('noticeModal');
     const form = document.getElementById('noticeForm');
 
     initTimeSelects();
+
+    ['noticeStart', 'noticeEnd'].forEach((prefix) => {
+        const dateEl = findDateInput(prefix);
+        if (!dateEl || dateEl.calendarOnly) return;
+        dateEl.dataset.calendarOnly = 'true';
+        dateEl.readOnly = false;
+
+        dateEl.addEventListener('keydown', (e) => {
+            if (!['Tab', 'Escape', 'Enter'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        dateEl.addEventListener('click', () => {
+            if (typeof dateEl.showPicker === 'function') {
+                try {
+                    dateEl.showPicker();
+                } catch (_) {}
+            }
+        });
+    });
 
     document.getElementById('createNoticeBtn').addEventListener('click', () => {
         document.getElementById('noticeModalTitle').textContent = 'お知らせ新規作成';
@@ -172,11 +203,10 @@ function setupModalEvents() {
             title: document.getElementById('noticeTitle').value.trim(),
             content: bodyEl.value.trim(),
             category: LABEL_TO_CATEGORY[selectedCategory] ?? '1',
-            target_audience: '0',
-            delay_minutes: null,
             start_date: getSplitDatetime('noticeStart'),
             end_date: getSplitDatetime('noticeEnd')
         };
+        console.log('お知らせ送信データ:', payload);
 
         const url = id !== '' ? `${API_BASE_URL}/notifications/${id}` : `${API_BASE_URL}/notifications`;
         const method = id !== '' ? 'PUT' : 'POST';
@@ -225,8 +255,10 @@ function viewNotice(id, index) {
             targetEl.textContent = `配信対象：${getTargetLabel(n)}`;
         }
 
+        const startText = n.start_date ? new Date(n.start_date).toLocaleString('ja-JP') : '-';
+        const endText = n.end_date ? ` 〜 ${new Date(n.end_date).toLocaleString('ja-JP')}` : '';
         document.getElementById('viewTitle').textContent = n.title || '無題のお知らせ';
-        document.getElementById('viewDate').textContent = `公開日時：${(n.start_date || n.created_at) ? new Date(n.start_date || n.created_at).toLocaleString('ja-JP') : '-'}`;
+        document.getElementById('viewDate').textContent = `公開期間：${startText}${endText}`;
         document.getElementById('viewContent').textContent = n.message || n.content || n.body || '';
 
         viewModal.hidden = false;
@@ -367,6 +399,18 @@ function initTimeSelects() {
             const isOpen = !list.hidden;
             document.querySelectorAll('.custom-time-list').forEach(el => { el.hidden = true; });
             list.hidden = isOpen;
+
+            if (!list.hidden) {
+                const selectedEl = list.querySelector('.custom-time-item.selected');
+                const now = getNowParts();
+                const targetValue = (selectedEl && selectedEl.dataset.value !== '')
+                    ? selectedEl.dataset.value
+                    : (id.endsWith('Hour') ? now.hourStr : now.minStr);
+                const targetEl = list.querySelector(`.custom-time-item[data-value="${targetValue}"]`);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ block: 'center' });
+                }
+            }
         });
 
         wrap.appendChild(btn);
@@ -392,17 +436,33 @@ function syncCustomTimeSelects() {
     });
 }
 
+function findDateInput(prefix) {
+    const candidates = prefix === 'noticeStart'
+        ? ['noticeStartDate', 'noticeStart', 'startDate', 'start_date']
+        : ['noticeEndDate', 'noticeEnd', 'endDate', 'end_date'];
+
+    for (const id of candidates) {
+        const el = document.getElementById(id);
+        if (el && el.tagName === 'INPUT' && el.type === 'date') return el;
+    }
+
+    const dateInputs = document.querySelectorAll('#noticeForm input[type="date"]');
+    if (prefix === 'noticeStart' && dateInputs[0]) return dateInputs[0];
+    if (prefix === 'noticeEnd' && dateInputs[1]) return dateInputs[1];
+    return null;
+}
+
 // DBの日時を「日付・時・分」に分解してセット（編集モーダル用）
 function setSplitDatetime(prefix, d) {
-    const dateEl = document.getElementById(`${prefix}Date`);
+    const dateEl = findDateInput(prefix);
     const hourEl = document.getElementById(`${prefix}Hour`);
     const minEl = document.getElementById(`${prefix}Min`);
-    if (!dateEl || !hourEl || !minEl) return;
+    if (!dateEl) return;
 
     if (!d) {
         dateEl.value = '';
-        hourEl.value = '';
-        minEl.value = '';
+        if (hourEl) hourEl.value = '';
+        if (minEl) minEl.value = '';
         syncCustomTimeSelects();
         return;
     }
@@ -423,8 +483,10 @@ function setSplitDatetime(prefix, d) {
 }
 
 function getSplitDatetime(prefix) {
-    const date = document.getElementById(`${prefix}Date`)?.value;
+    const dateEl = findDateInput(prefix);
+    const date = dateEl?.value || '';
     if (!date) return null;
+
     const hour = document.getElementById(`${prefix}Hour`)?.value || '00';
     const min = document.getElementById(`${prefix}Min`)?.value || '00';
     return `${date} ${hour}:${min}:00`;

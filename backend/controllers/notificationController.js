@@ -88,7 +88,7 @@ exports.createNotification = async (req, res) => {
       });
     }
 
-    const { route_id, title, content, delay_minutes, target_audience, category } = req.body;
+    const { route_id, title, content, category, start_date, end_date } = req.body;
     if (!title || !content) {
       return res.status(400).json({
         success: false,
@@ -96,7 +96,7 @@ exports.createNotification = async (req, res) => {
       });
     }
 
-    const id = await NotificationStatus.createNotification({ route_id, title, content, delay_minutes, target_audience, category });
+    const id = await NotificationStatus.createNotification({ route_id, title, content, category, start_date, end_date });
     res.status(201).json({
       success: true,
       notification_id: id,
@@ -114,7 +114,7 @@ exports.createNotification = async (req, res) => {
 // 管理者用: お知らせ更新
 exports.updateNotification = async (req, res) => {
   try {
-    if (isAdmin(req)) {
+    if (!isAdmin(req)) {
       return res.status(403).json({
         success: false,
         message: '管理者権限が必要です。'
@@ -122,7 +122,7 @@ exports.updateNotification = async (req, res) => {
     }
 
     const notificationId = Number(req.params.notificationId);
-    const { route_id, title, content, delay_minutes, target_audience, category } = req.body;
+    const { route_id, title, content, category, start_date, end_date } = req.body;
     if (!title || !content) {
       return res.status(400).json({
         success: false,
@@ -130,7 +130,7 @@ exports.updateNotification = async (req, res) => {
       });
     }
 
-    await NotificationStatus.updateNotification(notificationId, { route_id, title, content, delay_minutes, target_audience, category });
+    await NotificationStatus.updateNotification(notificationId, { route_id, title, content, category, start_date, end_date });
     res.json({
       success: true,
       message: 'お知らせを更新しました。'

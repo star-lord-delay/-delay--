@@ -6,14 +6,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ログイン中のユーザー情報取得
     try {
-        const res = await fetch(`${API_BASE_URL}/auth/me`, {
+        const res = await fetch(`${API_BASE_URL}/users/me`, {
             method: 'GET',
             credentials: 'include'
         });
 
         if (res.ok) {
             const data = await res.json();
-            const user = data.user || data;
+            const user = data.data || data.user || data;
 
             // 管理者権限のチェック
             if (user.role_id && user.role_id !== 2) {

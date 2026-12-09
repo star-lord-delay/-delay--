@@ -99,14 +99,65 @@ const User = {
                 user_name,
                 email,
                 role_id
-             FROM user_tbl
-             WHERE role_id = 1
-             ORDER BY user_id ASC`
+            FROM user_tbl
+            WHERE role_id = 1
+            ORDER BY user_id ASC`
         );
 
         return rows;
-    }
+    },
 
+    // ========================================
+    // 管理者用：全ユーザー一覧（利用駅・登録日時つき）を取得
+    // ========================================
+    async findAllWithStation() {
+        const [rows] = await pool.query(
+            `SELECT
+                u.*,
+                (
+                    SELECT s.station_name
+                    FROM user_stations_tbl us
+                    JOIN station_tbl s ON us.station_id = s.station_id
+                    WHERE us.user_id = u.user_id
+                    ORDER BY us.station_id DESC
+                    LIMIT 1
+                ) AS station_name
+            FROM user_tbl u
+            ORDER BY u.user_id ASC`
+        );
+        return rows.map(({ password_hash, password, ...safeUser }) => safeUser);
+    },
+
+    // ========================================
+    // 管理者用：ユーザーを削除
+    // ========================================
+    async deleteById(userId) {
+        const relatedTables = [
+            'user_stations_tbl',
+            'commuter_pass_tbl',
+            'commuter_passes_tbl',
+            'notification_settings_tbl',
+            'notification_reads_tbl',
+            'user_notifications_tbl',
+            'inquiry_tbl',
+            'inquiries_tbl'
+        ];
+
+        for (const table of relatedTables) {
+            try {
+                await pool.query(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
+            } catch (_) {
+                // 存在しないテーブル名の場合はスキップ
+            } 
+        }
+
+        const [result] = await pool.query(
+            'DELETE FROM user_tbl WHERE user_id = ?',
+            [userId]
+        );
+
+        return result.affectedRows;
+    }
 };
 
 module.exports = User;

@@ -1,6 +1,32 @@
 // notification_statuses_tbl
 const pool = require('../config/database');
 
+// 日時データをフォーマットする関数
+function normalizeDateTime(value) {
+  if (!value) return null;
+  const str = String(value).trim().replace(/\//g, '-').replace('T', ' ');
+  if (!str) return null;
+
+  const match = str.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (match) {
+    const datePart = match[1];
+    const hh = match[2] || '00';
+    const mm = match[3] || '00';
+    const ss = match[4] || '00';
+    return `${datePart} ${hh}:${mm}:${ss}`;
+  }
+
+  const date = new Date(str.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return null;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const ss = String(date.getSeconds()).padStart(2, '0');
+  return `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+}
+
 const NotificationStatus = {
   // ユーザーごとの通知一覧を取得
   async getUserNotifications(userId) {
@@ -18,7 +44,7 @@ const NotificationStatus = {
       LEFT JOIN notification_statuses_tbl ns
         ON n.notification_id = ns.notification_id
         AND ns.user_id = ?
-      ORDER BY n.created_at DESC`,
+      ORDER BY COALESCE(n.start_date, '1970-01-01') DESC, n.notification_id DESC`, // ★★★ 変更：created_at から start_date へ変更 ★★★
       [userId]
     );
 
@@ -37,48 +63,53 @@ const NotificationStatus = {
   },
   
   // 管理者お知らせ新規作成
-  async createNotification({ route_id, title, content, delay_minutes, target_audience, category}) {
+  async createNotification({ route_id, title, content, category, start_date, end_date}) {
     const [[maxRow]] = await pool.query(
       'SELECT COALESCE(MAX(notification_id), 0) + 1 AS nextId FROM notification_tbl'
     );
     const nextId = maxRow.nextId;
+    const formattedStartDate = normalizeDateTime(start_date);
+    const formattedEndDate = normalizeDateTime(end_date);
 
     await pool.query(
       `INSERT INTO notification_tbl
-        (notification_id, route_id, title, content, delay_minutes, target_audience, category)
+        (notification_id, route_id, title, content, category, start_date, end_date)
       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         nextId,
         route_id || 1,
         title,
         content,
-        delay_minutes !== '' && delay_minutes !== null && delay_minutes !== undefined ? Number(delay_minutes) : null,
-        String(target_audience ?? '0'),
-        String(category ?? '0')
+        String(category ?? '1'),
+        formattedStartDate,
+        formattedEndDate
       ]
     );
     return nextId;
   },
 
   // 管理者お知らせ更新
-  async updateNotification(notificationId, { route_id, title, content, delay_minutes, target_audience, category}) {
+  async updateNotification(notificationId, { route_id, title, content, category, start_date, end_date}) {
+    const formattedStartDate = normalizeDateTime(start_date);
+    const formattedEndDate = normalizeDateTime(end_date);
+
     await pool.query(
       `UPDATE notification_tbl
       SET
         route_id = ?,
         title = ?,
         content = ?,
-        delay_minutes = ?,
-        target_audience = ?,
-        category = ?
+        category = ?,
+        start_date = ?,
+        end_date = ?
       WHERE notification_id = ?`,
       [
         route_id || 1,
         title,
         content,
-        delay_minutes !== '' && delay_minutes !== null && delay_minutes !== undefined ? Number(delay_minutes) : null,
-        String(target_audience ?? '0'),
-        String(category ?? '0'),
+        String(category ?? '1'),
+        formattedStartDate,
+        formattedEndDate,
         notificationId
       ]
     );
