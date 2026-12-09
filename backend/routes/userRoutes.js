@@ -4,9 +4,10 @@ const controller = require('../controllers/userController');
 const router = express.Router();
 
 // ==============================
-// 管理者：学生一覧取得
+// 管理者：ユーザー一覧・学生一覧取得
 // ==============================
 // 必ず /:userId より先に書く
+router.get('/', controller.getAllUsersForAdmin); //
 router.get('/admin/students', controller.getStudents);
 
 // ==============================
@@ -63,10 +64,13 @@ router.post(
 );
 
 // ==============================
-// ユーザー情報
+// ユーザー情報（個別ID指定）
 // ==============================
 
 router.get('/:userId', controller.getUser);
+router.put('/:userId', controller.updateUserByAdmin);
+router.patch('/:userId', controller.updateUserByAdmin);
+router.delete('/:userId', controller.deleteUserByAdmin);
 
 // ユーザーの通学駅取得
 router.get('/:userId/stations', controller.getStations);

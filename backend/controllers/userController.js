@@ -1,4 +1,3 @@
-
 // 利用駅設定、定期券管理、プロフィール管理
 
 const User = require('../models/User');
@@ -218,6 +217,7 @@ exports.addStation = async (req, res) => {
     }
 };
 
+
 // ========================================
 // ログイン中のユーザーの定期券取得
 // GET /api/users/me/commuter-passes
@@ -370,6 +370,7 @@ exports.getStudents = async (req, res) => {
     }
 };
 
+
 // ========================================
 // ログイン中のユーザーの通知設定取得
 // GET /api/users/me/notification-settings
@@ -465,6 +466,7 @@ exports.saveMyNotificationSettings = async (req, res) => {
     }
 };
 
+
 // ========================================
 // お問い合わせ送信
 // POST /api/users/me/inquiries
@@ -549,6 +551,138 @@ exports.submitInquiry = async (req, res) => {
             success: false,
             message: 'お問い合わせの送信に失敗しました。',
             errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
+
+// ========================================
+// 管理者：全ユーザー一覧取得（利用駅つき）
+// GET /api/users
+// ========================================
+
+exports.getAllUsersForAdmin = async (req, res) => {
+    try {
+        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
+            return res.status(403).json({
+                success: false,
+                message: '管理者権限が必要です。管理者アカウントでログインしてください。'
+            });
+        }
+
+        const users = await User.findAllWithStation();
+
+        return res.json({
+            success: true,
+            data: users
+        });
+    } catch (error) {
+        console.error('全ユーザー一覧取得エラー:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'ユーザー一覧の取得に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// 管理者：指定ユーザーの氏名更新
+// PUT / PATCH /api/users/:userId
+// ========================================
+
+exports.updateUserByAdmin = async (req, res) => {
+    try {
+        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
+            return res.status(403).json({
+                success: false,
+                message: '管理者のみ利用できます。'
+            });
+        }
+
+        const rawName = req.body.user_name ?? req.body.name;
+        if (typeof rawName !== 'string' || !rawName.trim()) {
+            return res.status(400).json({
+                success: false,
+                message: '氏名を入力してください。'
+            });
+        }
+
+        const trimmedName = rawName.trim();
+        if (trimmedName.length > 100) {
+            return res.status(400).json({
+                success: false,
+                message: '氏名は100文字以内で入力してください。'
+            });
+        }
+
+        const targetUserId = req.params.userId;
+        await User.updateName(targetUserId, trimmedName);
+
+        // 自分自身の氏名を更新した場合、セッション情報も更新
+        if (String(req.session.user.user_id) === String(targetUserId)) {
+            req.session.user.user_name = trimmedName;
+        }
+
+        return res.json({
+            success: true,
+            message: '氏名を更新しました。',
+            data: {
+                user_id: Number(targetUserId),
+                user_name: trimmedName
+            }
+        });
+    } catch (error) {
+        console.error('ユーザー氏名更新エラー:', error);
+        return res.status(500).json({
+            success: false,
+            message: error.message || '氏名の更新に失敗しました。'
+        });
+    }
+};
+
+
+// ========================================
+// 管理者：ユーザーアカウント削除
+// DELETE /api/users/:userId
+// ========================================
+
+exports.deleteUserByAdmin = async (req, res) => {
+    try {
+        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
+            return res.status(403).json({
+                success: false,
+                message: '管理者のみ利用できます。'
+            });
+        }
+
+        const targetUserId = req.params.userId;
+
+        // ログイン中の管理者自身は誤削除できないように保護
+        if (String(req.session.user.user_id) === String(targetUserId)) {
+            return res.status(400).json({
+                success: false,
+                message: '現在ログイン中の管理者自身のアカウントは削除できません。'
+            });
+        }
+
+        const deletedCount = await User.deleteById(targetUserId);
+        if (deletedCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: '削除対象のユーザーが見つかりません。'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: 'ユーザーアカウントを削除しました。'
+        });
+    } catch (error) {
+        console.error('ユーザー削除エラー:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'ユーザーアカウントの削除に失敗しました。'
         });
     }
 };
