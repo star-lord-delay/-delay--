@@ -539,3 +539,30 @@ exports.changePassword = async (req, res) => {
     });
   }
 };
+
+// ログイン中のユーザー情報を取得
+exports.me = (req, res) => {
+    try {
+        // ログインしているか確認
+        if (!req.session.user) {
+            return res.status(401).json({
+                success: false,
+                message: 'ログインしていません'
+            });
+        }
+
+        // セッションに保存されているユーザー情報を返す
+        res.json({
+            success: true,
+            user: req.session.user
+        });
+
+    } catch (error) {
+        console.error('ユーザー情報取得エラー:', error);
+
+        res.status(500).json({
+            success: false,
+            message: 'ユーザー情報の取得に失敗しました'
+        });
+    }
+};

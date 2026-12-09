@@ -343,16 +343,6 @@ exports.getStudents = async (req, res) => {
         console.log('ログインユーザー:', req.session.user);
         console.log('学生一覧APIのセッションID:', req.sessionID);
 
-        if (
-            !req.session.user ||
-            Number(req.session.user.role_id) !== 2
-        ) {
-            return res.status(403).json({
-                success: false,
-                message: '管理者のみ利用できます。'
-            });
-        }
-
         const students = await User.findAllStudents();
 
         return res.json({
@@ -563,13 +553,6 @@ exports.submitInquiry = async (req, res) => {
 
 exports.getAllUsersForAdmin = async (req, res) => {
     try {
-        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
-            return res.status(403).json({
-                success: false,
-                message: '管理者権限が必要です。管理者アカウントでログインしてください。'
-            });
-        }
-
         const users = await User.findAllWithStation();
 
         return res.json({
@@ -593,12 +576,6 @@ exports.getAllUsersForAdmin = async (req, res) => {
 
 exports.updateUserByAdmin = async (req, res) => {
     try {
-        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
-            return res.status(403).json({
-                success: false,
-                message: '管理者のみ利用できます。'
-            });
-        }
 
         const rawName = req.body.user_name ?? req.body.name;
         if (typeof rawName !== 'string' || !rawName.trim()) {
@@ -649,12 +626,6 @@ exports.updateUserByAdmin = async (req, res) => {
 
 exports.deleteUserByAdmin = async (req, res) => {
     try {
-        if (!req.session.user || Number(req.session.user.role_id) !== 2) {
-            return res.status(403).json({
-                success: false,
-                message: '管理者のみ利用できます。'
-            });
-        }
 
         const targetUserId = req.params.userId;
 

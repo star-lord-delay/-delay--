@@ -1,14 +1,14 @@
 const express = require('express');
 const controller = require('../controllers/userController');
-
+const requirePermission = require('../middleware/permissionMiddleware');
 const router = express.Router();
 
 // ==============================
 // 管理者：ユーザー一覧・学生一覧取得
 // ==============================
 // 必ず /:userId より先に書く
-router.get('/', controller.getAllUsersForAdmin); //
-router.get('/admin/students', controller.getStudents);
+router.get('/',requirePermission('users'),controller.getAllUsersForAdmin);//
+router.get('/admin/students', requirePermission('users'), controller.getStudents);
 
 // ==============================
 // ログイン中のユーザー情報

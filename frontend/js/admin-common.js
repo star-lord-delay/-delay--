@@ -16,10 +16,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const user = data.data || data.user || data;
 
             // 管理者権限のチェック
-            if (user.role_id && user.role_id !== 2) {
-                window.location.href = 'login.html';
-                return;
-            }
+const roleId = Number(user.role_id);
+
+if (![2, 3, 4, 5, 6].includes(roleId)) {
+    window.location.href = 'login.html';
+    return;
+}
 
             if (adminEmailEl && user.email) {
                 adminEmailEl.textContent = user.email;

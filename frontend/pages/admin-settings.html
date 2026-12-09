@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理者設定 | 安心通学ナビ</title>
+    <link rel="stylesheet" href="../css/admin-settings.css">
+</head>
+<body>
+<div class="admin-layout">
+
+    <!-- サイドバー -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">✓</div>
+            <div class="sidebar-brand">
+                <div class="brand-title">管理者システム</div>
+                <div class="brand-subtitle">遅延情報アプリ</div>
+            </div>
+        </div>
+
+        <div class="admin-profile-card">
+            <div class="profile-label">ログイン中の管理者</div>
+            <div class="profile-email" id="adminEmail">admin@example.com</div>
+            <div class="profile-role">全権管理者</div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="admin-home.html" class="nav-item">▦ ダッシュボード</a>
+            <a href="admin-notifications.html" class="nav-item">♧ お知らせ管理</a>
+            <a href="admin-users.html" class="nav-item">♙ ユーザー管理</a>
+            <a href="admin-bus.html" class="nav-item">▣ スクールバス管理</a>
+            <a href="admin-password.html" class="nav-item">⚿ パスワードリセット</a>
+            <a href="admin-settings.html" class="nav-item active">⚙ 管理者設定</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="logout-btn" id="logoutBtn">↪ ログアウト</button>
+        </div>
+    </aside>
+
+    <!-- メイン画面 -->
+    <div class="main-wrapper">
+
+        <header class="topbar">
+            <div>
+                <div class="app-name">安心通学ナビ delay-0</div>
+                <h1 class="page-title">管理者設定</h1>
+            </div>
+            <div class="topbar-right">
+                <span class="status-badge">● システム稼働中</span>
+                <span class="admin-badge" id="adminNameBadge">管理者</span>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- ① 管理者アカウント・ロール設定 -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">管理者アカウント・ロール設定</h2>
+                        <p class="panel-desc">管理者の役割と利用できる機能を設定します。</p>
+                    </div>
+                    <span class="total-admin">管理者アカウント数：
+                        <strong id="totalAdmins">0</strong> 人
+                    </span>
+                </div>
+
+                <div class="role-grid" id="roleGrid">
+
+                    <div class="role-card">
+                        <h3>全権管理者</h3>
+                        <p class="role-description">すべての管理機能を利用できます。</p>
+                        <div class="permission-list">
+                            <span>✓ ユーザー管理</span>
+                            <span>✓ お知らせ管理</span>
+                            <span>✓ バス管理</span>
+                            <span>✓ 管理者設定</span>
+                        </div>
+                        <button class="btn-secondary edit-role-btn" data-role="全権管理者">権限を変更</button>
+                    </div>
+
+                    <div class="role-card">
+                        <h3>事務</h3>
+                        <p class="role-description">学生情報やお知らせを管理します。</p>
+                        <div class="permission-list">
+                            <span>✓ ユーザー管理</span>
+                            <span>✓ お知らせ管理</span>
+                            <span>－ バス管理</span>
+                            <span>－ 管理者設定</span>
+                        </div>
+                        <button class="btn-secondary edit-role-btn" data-role="事務">権限を変更</button>
+                    </div>
+
+                    <div class="role-card">
+                        <h3>運行管理者</h3>
+                        <p class="role-description">スクールバスの運行情報を管理します。</p>
+                        <div class="permission-list">
+                            <span>－ ユーザー管理</span>
+                            <span>✓ お知らせ管理</span>
+                            <span>✓ バス管理</span>
+                            <span>－ 管理者設定</span>
+                        </div>
+                        <button class="btn-secondary edit-role-btn" data-role="運行管理者">権限を変更</button>
+                    </div>
+
+                    <div class="role-card">
+                        <h3>教員</h3>
+                        <p class="role-description">学生への連絡や情報確認を行います。</p>
+                        <div class="permission-list">
+                            <span>－ ユーザー管理</span>
+                            <span>✓ お知らせ管理</span>
+                            <span>－ バス管理</span>
+                            <span>－ 管理者設定</span>
+                        </div>
+                        <button class="btn-secondary edit-role-btn" data-role="教員">権限を変更</button>
+                    </div>
+
+                </div>
+
+                <!-- ロール作成 -->
+                <div class="sub-panel">
+                    <h3 class="sub-title">新規ロール作成</h3>
+                    <div class="form-group">
+                        <label for="newRoleName">ロール名</label>
+                        <input type="text" id="newRoleName" placeholder="例：学生サポート担当">
+                    </div>
+
+                    <div class="form-group">
+                        <label>利用できる権限</label>
+                        <div class="permission-checkboxes">
+                            <label><input type="checkbox" value="users"> ユーザー管理</label>
+                            <label><input type="checkbox" value="notifications"> お知らせ管理</label>
+                            <label><input type="checkbox" value="bus"> バス管理</label>
+                            <label><input type="checkbox" value="settings"> 管理者設定</label>
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="createRoleBtn">＋ ロールを作成</button>
+                </div>
+            </section>
+
+            <!-- ② 管理者アカウント一覧 -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">管理者アカウント一覧</h2>
+                        <p class="panel-desc">管理者のメールアドレスやロールを管理します。</p>
+                    </div>
+                    <button class="btn-primary" id="addAdminBtn">＋ 管理者を追加</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>メールアドレス</th>
+                                <th>ロール</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminListBody">
+                            <tr>
+                                <td colspan="3" class="empty-message">
+                                    管理者情報を読み込み中...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 管理者追加フォーム -->
+                <div class="sub-panel" id="adminForm" hidden>
+                    <h3 class="sub-title">管理者アカウント追加</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="adminNewEmail">メールアドレス</label>
+                            <input type="email" id="adminNewEmail" placeholder="example@school.jp">
+                        </div>
+                        <div class="form-group">
+                            <label for="adminNewRole">ロール</label>
+                            <select id="adminNewRole">
+                                <option value="">ロールを選択</option>
+                                <option value="全権管理者">全権管理者</option>
+                                <option value="事務">事務</option>
+                                <option value="運行管理者">運行管理者</option>
+                                <option value="教員">教員</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="form-note">※ アカウントの登録・初期パスワード設定方法は、次の実装で既存の認証機能と接続します。</p>
+                    <button class="btn-secondary" id="cancelAdminBtn">キャンセル</button>
+                    <button class="btn-primary" id="saveAdminBtn">追加する</button>
+                </div>
+            </section>
+
+            <!-- ③ お問い合わせ先・緊急連絡先 -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">お問い合わせ先・緊急連絡先設定</h2>
+                        <p class="panel-desc">学生に表示するお問い合わせ先と緊急連絡先を設定します。</p>
+                    </div>
+                </div>
+
+                <div class="contact-content">
+
+                    <div class="contact-section">
+                        <h3 class="sub-title">お問い合わせ先設定</h3>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="contactEmail">お問い合わせメールアドレス</label>
+                                <input type="email" id="contactEmail" placeholder="support@school.jp">
+                            </div>
+                            <div class="form-group">
+                                <label for="contactPhone">電話番号</label>
+                                <input type="tel" id="contactPhone" placeholder="029-000-0000">
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="contactHours">受付時間</label>
+                                <input type="text" id="contactHours" placeholder="平日 9:00～17:00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="contact-section">
+                        <h3 class="sub-title">緊急連絡先設定</h3>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="railContact">鉄道事故・運行情報</label>
+                                <input type="text" id="railContact" placeholder="鉄道会社の連絡先">
+                            </div>
+                            <div class="form-group">
+                                <label for="disasterContact">災害時の連絡先</label>
+                                <input type="text" id="disasterContact" placeholder="学校の緊急連絡先">
+                            </div>
+                            <div class="form-group">
+                                <label for="studentContact">学生サポート窓口</label>
+                                <input type="text" id="studentContact" placeholder="学生支援課">
+                            </div>
+                            <div class="form-group">
+                                <label for="policeContact">警察・救急</label>
+                                <input type="text" id="policeContact" placeholder="110 / 119">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="save-area">
+                        <button class="btn-primary" id="saveContactBtn">設定を保存する</button>
+                    </div>
+
+                    <p id="settingsMessage" class="settings-message" aria-live="polite"></p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script src="../config/config.js"></script>
+<script src="../js/admin-common.js"></script>
+<script src="../js/admin-settings.js"></script>
+</body>
+</html>

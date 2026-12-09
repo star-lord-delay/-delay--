@@ -12,6 +12,8 @@ router.post('/login', controller.login);
 
 // ログアウト
 router.post('/logout', controller.logout);
+// ログイン中のユーザー情報取得
+router.get('/me', controller.me);
 
 // OTP認証
 router.post('/request-otp', controller.requestOtp);
