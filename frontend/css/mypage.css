@@ -41,24 +41,14 @@ button {
 
 .header__content {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
-}
-
-.header__title-group {
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 
 .header__title {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: bold;
-}
-
-.header__tag {
-    font-size: 22px;
-    font-weight: bold;
+    margin: 0;
 }
 
 /* ==============================
