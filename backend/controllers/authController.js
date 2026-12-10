@@ -2,6 +2,8 @@
 const pool = require('../config/database');
 const bcrypt = require('bcryptjs');
 const Otp = require('../models/Otp');
+const transporter = require('../config/email');
+const crypto = require('crypto');
 
 // 新規登録
 exports.register = async (req, res) => {
@@ -169,8 +171,11 @@ exports.login = async (req, res) => {
   }
 };
 
+
 // OTP認証コード発行
 exports.requestOtp = async (req, res) => {
+  let otpId = null;
+
   try {
     const { email, usageType } = req.body;
 
@@ -182,32 +187,63 @@ exports.requestOtp = async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const otpCode = Math.floor(
-      100000 + Math.random() * 900000
-    ).toString();
 
-    await Otp.create(
+    // メールアドレスの形式確認
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: '正しいメールアドレスを入力してください。'
+      });
+    }
+
+    // 6桁のランダムな認証コードを生成
+    const otpCode = crypto.randomInt(100000, 1000000).toString();
+
+    // 有効期限10分
+    const expiryAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    // MySQLに保存
+    otpId = await Otp.create(
       null,
       normalizedEmail,
       otpCode,
-      usageType || 0,
-      new Date(Date.now() + 10 * 60 * 1000)
+      usageType ?? 0,
+      expiryAt
     );
 
-    // 現状はメール送信機能がないため、コード自体は送信されません。
+    try {
+      // メール送信
+      await transporter.sendMail({
+        from: process.env.EMAIL_USER,
+        to: normalizedEmail,
+        subject: '【安心通学ナビ】ワンタイムパスワード',
+        text:
+          `安心通学ナビをご利用いただきありがとうございます。\n\n` +
+          `認証コード：${otpCode}\n\n` +
+          `この認証コードの有効期限は10分です。\n` +
+          `心当たりがない場合は、このメールを破棄してください。`
+      });
+    } catch (mailError) {
+      // メール送信失敗時はOTPを無効化
+      await Otp.markAsUsed(otpId);
+      throw mailError;
+    }
+
     return res.json({
       success: true,
-      message: '認証コードを登録しました。メール送信機能は別途設定が必要です。'
+      message: '認証コードをメールで送信しました。'
     });
+
   } catch (error) {
-    console.error('OTP発行エラー:', error.message);
+    console.error('OTP発行・メール送信エラー:', error.message);
 
     return res.status(500).json({
       success: false,
-      message: '認証コードの発行に失敗しました。'
+      message: '認証コードの送信に失敗しました。'
     });
   }
 };
+
 
 // OTP認証コード確認
 exports.verifyOtp = async (req, res) => {
