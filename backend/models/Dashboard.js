@@ -60,7 +60,7 @@ const Dashboard = {
       : [];
 
     const [rows] = await pool.query(
-      `SELECT bus_survice, bus_time AS bus_departure_time
+      `SELECT *
       FROM bus_tbl
       WHERE TIME_TO_SEC(bus_time) >= ${timeQuery}
       ORDER BY bus_time ASC
@@ -69,10 +69,13 @@ const Dashboard = {
     );
 
     if (rows[0]) {
-      return rows[0];
+      return {
+        ...rows[0],
+        bus_departure_time: rows[0].bus_time
+      };
     }
 
-    if (targetTimeStr && targetTimeStr >= "10:00") {
+    if (targetTimeStr) {
       return null;
     }
 
@@ -82,7 +85,12 @@ const Dashboard = {
       ORDER BY bus_time ASC
       LIMIT 1`
     );
-    return firstBus[0] || null;
+    if (!firstBus[0]) return null;
+
+    return {
+      ...firstBus[0],
+      bus_departure_time: firstBus[0].bus_time
+    };
   }
 };
 
