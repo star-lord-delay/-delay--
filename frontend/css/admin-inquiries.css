@@ -1,0 +1,239 @@
+
+/* お問い合わせ管理画面 */
+
+.inquiry-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.inquiry-count-pending {
+    color: #dc2626;
+}
+
+.inquiry-count-progress {
+    color: #d97706;
+}
+
+.inquiry-count-done {
+    color: #16a34a;
+}
+
+.inquiry-panel-header {
+    margin-bottom: 18px;
+}
+
+.inquiry-search {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    max-width: 560px;
+}
+
+.inquiry-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+}
+
+.inquiry-search input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.inquiry-table {
+    min-width: 900px;
+}
+
+.inquiry-table th,
+.inquiry-table td {
+    vertical-align: middle;
+}
+
+.inquiry-table td {
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+.inquiry-subject {
+    font-weight: 600;
+    color: #1e293b;
+    max-width: 240px;
+    overflow-wrap: anywhere;
+}
+
+.inquiry-sender {
+    min-width: 150px;
+}
+
+.inquiry-sender-name {
+    font-weight: 600;
+    color: #334155;
+}
+
+.inquiry-sender-email {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+.inquiry-status-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.inquiry-status-pending {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.inquiry-status-progress {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.inquiry-status-done {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.inquiry-action-btn {
+    padding: 7px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.inquiry-action-btn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.inquiry-message {
+    text-align: center;
+    color: #64748b;
+    padding: 24px !important;
+}
+
+.inquiry-message.error {
+    color: #dc2626;
+}
+
+.inquiry-result-count {
+    margin-top: 14px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: right;
+}
+
+/* 詳細モーダル */
+
+.inquiry-modal-box {
+    width: 680px;
+    max-width: calc(100vw - 32px);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.inquiry-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.inquiry-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    color: #334155;
+    overflow-wrap: anywhere;
+}
+
+.inquiry-detail-label {
+    display: block;
+    margin-bottom: 7px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.inquiry-message-section {
+    margin-top: 24px;
+}
+
+.inquiry-message-content {
+    min-height: 120px;
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #334155;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.inquiry-status-section {
+    margin-top: 22px;
+}
+
+.inquiry-status-section select {
+    width: 100%;
+    max-width: 260px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+}
+
+.inquiry-modal-footer {
+    padding: 16px 24px;
+}
+
+/* レスポンシブ対応 */
+
+@media (max-width: 900px) {
+    .inquiry-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .inquiry-summary {
+        gap: 10px;
+    }
+
+    .inquiry-search {
+        flex-direction: column;
+    }
+
+    .inquiry-search button {
+        align-self: flex-start;
+    }
+
+    .inquiry-detail-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .inquiry-modal-footer {
+        padding: 14px;
+    }
+}

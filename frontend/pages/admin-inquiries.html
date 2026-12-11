@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お問い合わせ管理 | 管理者システム</title>
+    <link rel="stylesheet" href="../css/admin-home.css">
+    <link rel="stylesheet" href="../css/admin-inquiries.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- 左サイドバー -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                </div>
+                <div class="sidebar-brand">
+                    <div class="brand-title">管理者システム</div>
+                    <div class="brand-subtitle">遅延情報アプリ</div>
+                </div>
+            </div>
+
+            <div class="admin-profile-card">
+                <div class="profile-label">ログイン中の管理者</div>
+                <div class="profile-email" id="adminEmail">読み込み中...</div>
+                <div class="profile-role">全管理権限</div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="admin-home.html" class="nav-item">
+                    <span>ダッシュボード</span>
+                </a>
+                <a href="admin-notifications.html" class="nav-item">
+                    <span>お知らせ管理</span>
+                </a>
+                <a href="admin-users.html" class="nav-item">
+                    <span>ユーザー管理</span>
+                </a>
+                <a href="admin-bus.html" class="nav-item">
+                    <span>スクールバス管理</span>
+                </a>
+                <a href="admin-inquiries.html" class="nav-item active">
+                    <span>お問い合わせ管理</span>
+                </a>
+                <a href="admin-settings.html" class="nav-item">
+                    <span>管理者設定</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" class="logout-btn" id="logoutBtn">
+                    <span>ログアウト</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- 右メインエリア -->
+        <div class="main-wrapper">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <div class="app-name">安心通学ナビ delay-0</div>
+                    <h1 class="page-title">お問い合わせ管理</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="status-badge status-active">システム稼働中</span>
+                    <span class="admin-badge" id="adminNameBadge">管理者</span>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- 対応状況サマリー -->
+                <section class="inquiry-summary">
+                    <div class="summary-card">
+                        <div class="summary-label">総問い合わせ数</div>
+                        <div class="summary-value" id="totalCount">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">未対応</div>
+                        <div class="summary-value inquiry-count-pending" id="pendingCount">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">対応中</div>
+                        <div class="summary-value inquiry-count-progress" id="progressCount">0</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">対応済み</div>
+                        <div class="summary-value inquiry-count-done" id="doneCount">0</div>
+                    </div>
+                </section>
+
+                <!-- 問い合わせ一覧 -->
+                <section class="panel">
+                    <div class="panel-header inquiry-panel-header">
+                        <div>
+                            <h2 class="panel-title">お問い合わせ一覧</h2>
+                            <p class="panel-desc">
+                                利用者から送信されたお問い合わせの内容と対応状況を確認できます。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="inquiry-search">
+                        <input
+                            type="search"
+                            id="inquirySearch"
+                            placeholder="件名・氏名・メールアドレス・内容で検索"
+                            aria-label="問い合わせを検索"
+                        >
+                        <button type="button" class="btn-secondary" id="clearSearchBtn">
+                            クリア
+                        </button>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="data-table inquiry-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>お問い合わせ種別</th>
+                                    <th>件名</th>
+                                    <th>送信者</th>
+                                    <th>送信日時</th>
+                                    <th>対応状況</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inquiryTableBody">
+                                <tr>
+                                    <td colspan="7" class="inquiry-message">
+                                        データを読み込み中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="inquiry-result-count" id="inquiryResultCount"></p>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- お問い合わせ詳細モーダル -->
+    <div class="modal-overlay" id="inquiryDetailModal" hidden>
+        <div class="modal-box inquiry-modal-box">
+            <div class="modal-header">
+                <h3 class="modal-title">お問い合わせ詳細</h3>
+                <button type="button" class="modal-close" id="inquiryModalClose">
+                    &times;
+                </button>
+            </div>
+
+            <div class="modal-body-detail">
+                <div class="inquiry-detail-grid">
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">お問い合わせID</span>
+                        <span id="detailInquiryId">-</span>
+                    </div>
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">お問い合わせ種別</span>
+                        <span id="detailType">-</span>
+                    </div>
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">送信者</span>
+                        <span id="detailUserName">-</span>
+                    </div>
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">メールアドレス</span>
+                        <span id="detailEmail">-</span>
+                    </div>
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">送信日時</span>
+                        <span id="detailCreatedAt">-</span>
+                    </div>
+                    <div class="inquiry-detail-item">
+                        <span class="inquiry-detail-label">件名</span>
+                        <span id="detailSubject">-</span>
+                    </div>
+                </div>
+
+                <div class="inquiry-message-section">
+                    <span class="inquiry-detail-label">お問い合わせ内容</span>
+                    <div class="inquiry-message-content" id="detailMessage"></div>
+                </div>
+
+                <div class="inquiry-status-section">
+                    <label for="detailStatus" class="inquiry-detail-label">
+                        対応状況
+                    </label>
+                    <select id="detailStatus">
+                        <option value="未対応">未対応</option>
+                        <option value="対応中">対応中</option>
+                        <option value="対応済み">対応済み</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-footer inquiry-modal-footer">
+                <button type="button" class="btn-secondary" id="inquiryCloseBtn">
+                    閉じる
+                </button>
+                <button type="button" class="btn-primary" id="saveInquiryStatusBtn">
+                    対応状況を保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../config/config.js"></script>
+    <script src="../js/admin-common.js"></script>
+    <script src="../js/admin-inquiries.js"></script>
+</body>
+</html>
