@@ -5,6 +5,7 @@ const passwordInput = document.getElementById("password");
 const togglePassword = document.getElementById("togglePassword");
 const message = document.getElementById("message");
 const registerLink = document.getElementById("registerLink");
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
 
 // パスワードの表示・非表示
 togglePassword.addEventListener("click", () => {
@@ -68,7 +69,7 @@ loginForm.addEventListener("submit", async (event) => {
     }
 
   message.textContent = "ログインしました。";
-message.classList.add("success");
+  message.classList.add("success");
 
 // ログインしたユーザーの権限によって画面を分ける
 if (data.user.role_id === 1) {
@@ -100,3 +101,11 @@ registerLink.addEventListener("click", (event) => {
   event.preventDefault();
   window.location.href = "register.html";
 });
+
+// パスワードリセット申請画面へ移動
+if (forgotPasswordLink) {
+  forgotPasswordLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    window.location.href = "forgot-password.html";
+  });
+}

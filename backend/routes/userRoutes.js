@@ -7,7 +7,7 @@ const router = express.Router();
 // 管理者：ユーザー一覧・学生一覧取得
 // ==============================
 // 必ず /:userId より先に書く
-router.get('/',requirePermission('users'),controller.getAllUsersForAdmin);//
+router.get('/',requirePermission('users'),controller.getAllUsersForAdmin);
 router.get('/admin/students', requirePermission('users'), controller.getStudents);
 
 // ==============================

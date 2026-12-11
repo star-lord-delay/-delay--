@@ -1,9 +1,60 @@
-
 const pool = require('../config/database');
 const bcrypt = require('bcryptjs');
 const Otp = require('../models/Otp');
+const PasswordReset = require('../models/PasswordReset');
 const transporter = require('../config/email');
 const crypto = require('crypto');
+
+function getResetUrl(rawToken) {
+  const baseUrl = (process.env.FRONTEND_BASE_URL || 'http://127.0.0.1:5500/frontend/pages').replace(/\/+$/, '');
+  return `${baseUrl}/reset-password.html?token=${encodeURIComponent(rawToken)}`;
+}
+
+async function sendResetEmail({ toEmail, userName, resetUrl, expiresMinutes }) {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    throw new Error('メール送信環境変数（EMAIL_USER / EMAIL_PASS）が設定されていません。');
+  }
+
+  const displayName = userName ? `${userName} 様` : 'お客様';
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: toEmail,
+    subject: '【安心通学ナビ delay-0】パスワード再設定のご案内',
+    text:
+      `${displayName}\n\n` +
+      `パスワード再設定のリクエストを受け付けました。\n` +
+      `以下のURLから新しいパスワードを設定してください（有効期限：${expiresMinutes}分）。\n\n` +
+      `${resetUrl}\n\n` +
+      `※このURLは一度のみ有効です。\n` +
+      `※心当たりがない場合は、このメールを破棄してください。`
+  });
+}
+
+function destroyCurrentSession(req, res) {
+  return new Promise((resolve) => {
+    const clearCookie = () => {
+      res.clearCookie('delay0.sid', {
+        path: '/',
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax'
+      });
+    };
+
+    if (req.session) {
+      clearCookie();
+      return resolve();
+    }
+
+    req.session.destroy((error) => {
+      if (error) {
+        console.error('セッション破棄エラー:', error.message);
+      }
+      clearCookie();
+      resolve();
+    });
+  });
+}
 
 // 新規登録
 exports.register = async (req, res) => {
@@ -42,8 +93,8 @@ exports.register = async (req, res) => {
 
     await pool.query(
       `INSERT INTO user_tbl
-      (role_id, user_name, email, password_hash)
-      VALUES (?, ?, ?, ?)`,
+      (role_id, user_name, email, password_hash, session_version)
+      VALUES (?, ?, ?, ?, 1)`,
       [1, name.trim(), normalizedEmail, passwordHash]
     );
 
@@ -89,6 +140,7 @@ exports.login = async (req, res) => {
         u.user_name,
         u.email,
         u.password_hash,
+        COALESCE(u.session_version, 1) AS session_version,
         r.role_name
       FROM user_tbl AS u
       LEFT JOIN role_tbl AS r ON u.role_id = r.role_id
@@ -139,7 +191,8 @@ exports.login = async (req, res) => {
         user_name: user.user_name,
         email: user.email,
         role_id: user.role_id,
-        role_name: user.role_name
+        role_name: user.role_name,
+        session_version: Number(user.session_version) || 1
       };
       
       console.log('ログイン時に保存するユーザー:', req.session.user);
@@ -171,6 +224,166 @@ exports.login = async (req, res) => {
   }
 };
 
+// ユーザー自身によるパスワードリセット申請
+exports.requestPasswordReset = async (req, res) => {
+  const genericMessage =
+    '入力されたメールアドレスが登録されている場合、パスワード再設定用のURLを送信しました。';
+
+  try {
+    const { email } = req.body;
+
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'メールアドレスを入力してください。'
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: '正しいメールアドレスを入力してください。'
+      });
+    }
+
+    const [users] = await pool.query(
+      'SELECT user_id, user_name, email FROM user_tbl WHERE email = ? LIMIT 1',
+      [normalizedEmail]
+    );
+
+    if (users.length > 0) {
+      const targetUser = users[0];
+      const expiresMinutes = Number(process.env.RESET_TOKEN_EXPIRES_MINUTES) || 30;
+      const created = await PasswordReset.createToken(targetUser.user_id, expiresMinutes);
+      const resetUrl = getResetUrl(created.rawToken);
+
+      try {
+        await sendResetEmail({
+          toEmail: targetUser.email,
+          userName: targetUser.user_name,
+          resetUrl,
+          expiresMinutes: created.expiresMinutes
+        });
+      } catch (emailError) {
+        await PasswordReset.invalidateById(created.resetId);
+        console.error('パスワードリセットメール送信エラー:', mailError.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: genericMessage
+    });
+} catch (error) {
+    console.error('パスワードリセット申請エラー:', error.message);
+    return res.json({
+      success: true,
+      message: genericMessage
+    });
+  }
+};
+
+// トークン有効性確認
+exports.verifyPasswordResetToken = async (req, res) => {
+  try {
+    const rawToken = req.query.token || req.body?.token;
+
+    if (!rawToken || typeof rawToken !== 'string' || !rawToken.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'トークンが指定されていません。'
+      });
+    }
+
+    const record = await PasswordReset.findValidByRawToken(rawToken.trim());
+    if (!record) {
+      return res.status(400).json({
+        success: false,
+        message: '再設定用URLが無効か、有効期限が切れています。再度申請してください。'
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: 'トークンは有効です。新しいパスワードを入力してください。'
+    });
+  } catch (error) {
+    console.error('パスワードリセットトークン確認エラー:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'トークンの確認に失敗しました。'
+    });
+  }
+};
+
+// 新しいパスワードの設定
+exports.resetPasswordWithToken = async (req, res) => {
+  try {
+    const { token, newPassword, confirmPassword } = req.body;
+
+    if (!token || typeof token !== 'string' || !token.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: '再設定用トークンが無効です。'
+      });
+    }
+
+    if (!newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいパスワードと確認用パスワードを入力してください。'
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいパスワードは8文字以上にしてください。'
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: '新しいパスワードと確認用パスワードが一致しません。'
+      });
+    }
+
+    const validRecord = await PasswordReset.findValidByRawToken(token.trim());
+    if (!validRecord) {
+      return res.status(400).json({
+        success: false,
+        message: '再設定用URLが無効か、有効期限が切れています。再度申請してください。'
+      });
+    }
+
+    const newPasswordHash = await bcrypt.hash(newPassword, 12);
+    const result = await PasswordReset.consumeAndUpdatePassword(token.trim(), newPasswordHash);
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: '再設定用URLは既に使用されているか、有効期限が切れています。'
+      });
+    }
+
+    await destroyCurrentSession(req, res);
+
+    return res.json({
+      success: true,
+      message: 'パスワードを再設定しました。既存のログイン状態は無効化されましたので、新しいパスワードでログインしてください。'
+    });
+  } catch (error) {
+    console.error('パスワード再設定エラー:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'パスワードの再設定に失敗しました。'
+    });
+  }
+};
+
 
 // OTP認証コード発行
 exports.requestOtp = async (req, res) => {
@@ -196,6 +409,7 @@ exports.requestOtp = async (req, res) => {
       });
     }
 
+
     // 6桁のランダムな認証コードを生成
     const otpCode = crypto.randomInt(100000, 1000000).toString();
 
@@ -216,9 +430,9 @@ exports.requestOtp = async (req, res) => {
       await transporter.sendMail({
         from: process.env.EMAIL_USER,
         to: normalizedEmail,
-        subject: '【安心通学ナビ】ワンタイムパスワード',
+        subject: '【Go School】ワンタイムパスワード',
         text:
-          `安心通学ナビをご利用いただきありがとうございます。\n\n` +
+          `Go Schoolをご利用いただきありがとうございます。\n\n` +
           `認証コード：${otpCode}\n\n` +
           `この認証コードの有効期限は10分です。\n` +
           `心当たりがない場合は、このメールを破棄してください。`
@@ -430,11 +644,8 @@ exports.changeEmail = async (req, res) => {
         email: normalizedEmail
       });
     });
-
-
   } catch (error) {
     console.error('メールアドレス変更エラー:', error.message);
-
 
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({
@@ -443,16 +654,12 @@ exports.changeEmail = async (req, res) => {
       });
     }
 
-
     return res.status(500).json({
       success: false,
       message: 'メールアドレスの変更に失敗しました。'
     });
   }
 };
-
-
-
 
 // ==============================
 // パスワード変更
@@ -467,13 +674,11 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     const {
       currentPassword,
       newPassword,
       confirmPassword
     } = req.body;
-
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       return res.status(400).json({
@@ -481,7 +686,6 @@ exports.changePassword = async (req, res) => {
         message: 'すべての項目を入力してください。'
       });
     }
-
 
     // 新しいパスワードの確認
     if (newPassword.length < 8) {
@@ -491,7 +695,6 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     if (newPassword !== confirmPassword) {
       return res.status(400).json({
         success: false,
@@ -499,16 +702,13 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     const userId = req.session.user.user_id;
-
 
     // 現在のパスワードをDBから取得
     const [users] = await pool.query(
       'SELECT password_hash FROM user_tbl WHERE user_id = ? LIMIT 1',
       [userId]
     );
-
 
     if (users.length === 0) {
       return res.status(404).json({
@@ -517,13 +717,11 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     // 現在のパスワードを照合
     const passwordMatches = await bcrypt.compare(
       currentPassword,
       users[0].password_hash
     );
-
 
     if (!passwordMatches) {
       return res.status(401).json({
@@ -532,13 +730,11 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     // 現在と同じパスワードは禁止
     const samePassword = await bcrypt.compare(
       newPassword,
       users[0].password_hash
     );
-
 
     if (samePassword) {
       return res.status(400).json({
@@ -547,27 +743,29 @@ exports.changePassword = async (req, res) => {
       });
     }
 
-
     // 新しいパスワードをハッシュ化
     const newPasswordHash = await bcrypt.hash(newPassword, 12);
 
-
     // MySQLを更新
     await pool.query(
-      'UPDATE user_tbl SET password_hash = ? WHERE user_id = ?',
+      `UPDATE user_tbl
+      SET password_hash = ?,
+      session_version = COALESCE(session_version, 1) + 1
+      WHERE user_id = ?`,
       [newPasswordHash, userId]
     );
 
+    if (req.session.user) {
+      req.session.user.session_version = (Number(req.session.user.session_version) || 1) + 1;
+    }
 
     return res.json({
       success: true,
       message: 'パスワードを変更しました。'
     });
 
-
   } catch (error) {
     console.error('パスワード変更エラー:', error.message);
-
 
     return res.status(500).json({
       success: false,
@@ -577,28 +775,49 @@ exports.changePassword = async (req, res) => {
 };
 
 // ログイン中のユーザー情報を取得
-exports.me = (req, res) => {
-    try {
-        // ログインしているか確認
-        if (!req.session.user) {
-            return res.status(401).json({
-                success: false,
-                message: 'ログインしていません'
-            });
-        }
-
-        // セッションに保存されているユーザー情報を返す
-        res.json({
-            success: true,
-            user: req.session.user
-        });
-
-    } catch (error) {
-        console.error('ユーザー情報取得エラー:', error);
-
-        res.status(500).json({
-            success: false,
-            message: 'ユーザー情報の取得に失敗しました'
-        });
+exports.me = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしていません'
+      });
     }
+
+    const [rows] = await pool.query(
+      'SELECT COALESCE(session_version, 1) AS session_version FROM user_tbl WHERE user_id = ? LIMIT 1',
+      [req.session.user.user_id]
+    );
+
+    if (rows.length === 0) {
+      await destroyCurrentSession(req, res);
+      return res.status(401).json({
+        success: false,
+        message: 'ログインしていません'
+      });
+    }
+
+    const dbVersion = Number(rows[0].session_version) || 1;
+    const sessionVersion = Number(req.session.user.session_version) || 1;
+
+    if (dbVersion !== sessionVersion) {
+      await destroyCurrentSession(req, res);
+      return res.status(401).json({
+        success: false,
+        message: 'パスワードが変更されたため、再ログインが必要です。'
+      });
+    }
+
+    res.json({
+      success: true,
+      user: req.session.user
+    });
+  } catch (error) {
+    console.error('ユーザー情報取得エラー:', error);
+
+    res.status(500).json({
+      success: false,
+      message: 'ユーザー情報の取得に失敗しました'
+    });
+  }
 };

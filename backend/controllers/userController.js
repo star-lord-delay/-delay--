@@ -5,6 +5,8 @@ const UserStation = require('../models/UserStation');
 const CommuterPass = require('../models/CommuterPass');
 const NotificationSettings = require('../models/NotificationSettings');
 const Inquiry = require('../models/Inquiry');
+const PasswordReset = require('../models/PasswordReset');
+const transporter = require('../config/email');
 
 // 日付が YYYY-MM-DD 形式の正しい日付か確認
 const isValidDate = (date) => {
@@ -22,6 +24,10 @@ const isValidDate = (date) => {
     );
 };
 
+function getResetUrl(rawToken) {
+    const baseUrl = (process.env.FRONTEND_BASE_URL || 'http://127.0.0.1:5500/frontend/pages').replace(/\/+$/, '');
+    return `${baseUrl}/reset-password.html?token=${encodeURIComponent(rawToken)}`;
+}
 
 // ========================================
 // ログイン中のユーザー情報を取得

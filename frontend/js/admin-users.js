@@ -191,7 +191,6 @@ function applySearchFilter() {
 // テーブル描画
 function renderUsersTable(users) {
     const colSpan = getTableColCount();
-    const hasRoleColumn = colSpan >= 7;
 
     if (!users || users.length === 0) {
         usersTableBodyEl.innerHTML = `

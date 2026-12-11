@@ -1002,3 +1002,7 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+.reset-pw-btn {
+    white-space: nowrap;
+}
