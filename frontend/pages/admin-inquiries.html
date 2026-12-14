@@ -10,55 +10,8 @@
 </head>
 <body>
     <div class="admin-layout">
-        <!-- 左サイドバー -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="sidebar-logo">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        <polyline points="9 12 11 14 15 10"></polyline>
-                    </svg>
-                </div>
-                <div class="sidebar-brand">
-                    <div class="brand-title">管理者システム</div>
-                    <div class="brand-subtitle">遅延情報アプリ</div>
-                </div>
-            </div>
-
-            <div class="admin-profile-card">
-                <div class="profile-label">ログイン中の管理者</div>
-                <div class="profile-email" id="adminEmail">読み込み中...</div>
-                <div class="profile-role">全管理権限</div>
-            </div>
-
-            <nav class="sidebar-nav">
-                <a href="admin-home.html" class="nav-item">
-                    <span>ダッシュボード</span>
-                </a>
-                <a href="admin-notifications.html" class="nav-item">
-                    <span>お知らせ管理</span>
-                </a>
-                <a href="admin-users.html" class="nav-item">
-                    <span>ユーザー管理</span>
-                </a>
-                <a href="admin-bus.html" class="nav-item">
-                    <span>スクールバス管理</span>
-                </a>
-                <a href="admin-inquiries.html" class="nav-item active">
-                    <span>お問い合わせ管理</span>
-                </a>
-                <a href="admin-settings.html" class="nav-item">
-                    <span>管理者設定</span>
-                </a>
-            </nav>
-
-            <div class="sidebar-footer">
-                <button type="button" class="logout-btn" id="logoutBtn">
-                    <span>ログアウト</span>
-                </button>
-            </div>
-        </aside>
+        <!-- 左サイドバー（共通化） -->
+        <aside class="sidebar" id="adminSidebar"></aside>
 
         <!-- 右メインエリア -->
         <div class="main-wrapper">

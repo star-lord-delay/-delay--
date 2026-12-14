@@ -9,35 +9,8 @@
 </head>
 <body>
 <div class="admin-layout">
-
-    <!-- サイドバー -->
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-logo">✓</div>
-            <div class="sidebar-brand">
-                <div class="brand-title">管理者システム</div>
-                <div class="brand-subtitle">遅延情報アプリ</div>
-            </div>
-        </div>
-
-        <div class="admin-profile-card">
-            <div class="profile-label">ログイン中の管理者</div>
-            <div class="profile-email" id="adminEmail">admin@example.com</div>
-            <div class="profile-role">全権管理者</div>
-        </div>
-
-        <nav class="sidebar-nav">
-            <a href="admin-home.html" class="nav-item">▦ ダッシュボード</a>
-            <a href="admin-notifications.html" class="nav-item">♧ お知らせ管理</a>
-            <a href="admin-users.html" class="nav-item">♙ ユーザー管理</a>
-            <a href="admin-bus.html" class="nav-item">▣ スクールバス管理</a>
-            <a href="admin-settings.html" class="nav-item active">⚙ 管理者設定</a>
-        </nav>
-
-        <div class="sidebar-footer">
-            <button class="logout-btn" id="logoutBtn">↪ ログアウト</button>
-        </div>
-    </aside>
+    <!-- 共通サイドバー -->
+        <aside class="sidebar" id="adminSidebar"></aside>
 
     <!-- メイン画面 -->
     <div class="main-wrapper">
