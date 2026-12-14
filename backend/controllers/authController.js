@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const bcrypt = require('bcryptjs');
 const Otp = require('../models/Otp');
 const PasswordReset = require('../models/PasswordReset');
+const SystemLog = require('../models/SystemLog');
 const transporter = require('../config/email');
 const crypto = require('crypto');
 
@@ -19,7 +20,7 @@ async function sendResetEmail({ toEmail, userName, resetUrl, expiresMinutes }) {
   await transporter.sendMail({
     from: process.env.EMAIL_USER,
     to: toEmail,
-    subject: '【安心通学ナビ delay-0】パスワード再設定のご案内',
+    subject: '【Go School】パスワード再設定のご案内',
     text:
       `${displayName}\n\n` +
       `パスワード再設定のリクエストを受け付けました。\n` +
@@ -41,7 +42,7 @@ function destroyCurrentSession(req, res) {
       });
     };
 
-    if (req.session) {
+    if (!req.session) {
       clearCookie();
       return resolve();
     }
@@ -164,6 +165,17 @@ exports.login = async (req, res) => {
     );
 
     if (!passwordMatches) {
+      if (Number(user.role_id) === 2) {
+        SystemLog.createOperationLog({
+          adminUserId: user.user_id,
+          category: '認証',
+          actionName: '管理者ログイン試行',
+          targetInfo: normalizedEmail,
+          resultStatus: '失敗',
+          detailMessage: 'パスワード不一致'
+        }).catch(() => {});
+      }
+
       return res.status(401).json({
         success: false,
         message: 'メールアドレスまたはパスワードが正しくありません。'
@@ -268,7 +280,14 @@ exports.requestPasswordReset = async (req, res) => {
         });
       } catch (emailError) {
         await PasswordReset.invalidateById(created.resetId);
-        console.error('パスワードリセットメール送信エラー:', mailError.message);
+        console.error('パスワードリセットメール送信エラー:', emailError.message);
+
+        SystemLog.createErrorLog({
+          errorCategory: '通知処理',
+          sourceName: 'パスワードリセットメール送信',
+          errorMessage: emailError.message || 'メール送信に失敗しました。',
+          contextInfo: `宛先=${normalizedEmail}`
+        }).catch(() => {});
       }
     }
 
@@ -440,6 +459,14 @@ exports.requestOtp = async (req, res) => {
     } catch (mailError) {
       // メール送信失敗時はOTPを無効化
       await Otp.markAsUsed(otpId);
+
+      SystemLog.createErrorLog({
+        errorCategory: '通知処理',
+        sourceName: 'OTPメール送信',
+        errorMessage: mailError.message || 'OTPメール送信に失敗しました。',
+        contextInfo: `宛先=${normalizedEmail}`
+      }).catch(() => {});
+
       throw mailError;
     }
 
@@ -570,6 +597,8 @@ exports.changeEmail = async (req, res) => {
 
 
     const userId = req.session.user.user_id;
+    const oldEmail = req.session.user.email;
+    const isAdmin = Number(req.session.user.role_id) === 2;
 
 
     // 現在のユーザー情報を取得
@@ -627,6 +656,17 @@ exports.changeEmail = async (req, res) => {
     // セッション内のメールアドレスも更新
     req.session.user.email = normalizedEmail;
 
+    // 管理者がメールを変更した場合は、操作ログを記録
+    if (isAdmin) {
+      SystemLog.createOperationLog({
+        adminUserId: userId,
+        category: '認証',
+        actionName: '管理者メールアドレス変更',
+        targetInfo: normalizedEmail,
+        resultStatus: '成功',
+        detailMessage: `旧メール: ${oldEmail}`
+      }).catch(() => {});
+    }
 
     req.session.save((error) => {
       if (error) {
@@ -703,6 +743,7 @@ exports.changePassword = async (req, res) => {
     }
 
     const userId = req.session.user.user_id;
+    const isAdmin = Number(req.session.user.role_id) === 2;
 
     // 現在のパスワードをDBから取得
     const [users] = await pool.query(
@@ -757,6 +798,18 @@ exports.changePassword = async (req, res) => {
 
     if (req.session.user) {
       req.session.user.session_version = (Number(req.session.user.session_version) || 1) + 1;
+    }
+
+    // 管理者がパスワードを変更した場合は、操作ログを記録
+    if (isAdmin) {
+      SystemLog.createOperationLog({
+        adminUserId: userId,
+        category: '認証',
+        actionName: '管理者パスワード変更',
+        targetInfo: req.session.user.email,
+        resultStatus: '成功',
+        detailMessage: 'パスワード変更完了'
+      }).catch(() => {});
     }
 
     return res.json({

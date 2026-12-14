@@ -1006,3 +1006,76 @@ body {
 .reset-pw-btn {
     white-space: nowrap;
 }
+
+/* ===== システム管理画面用スタイル ===== */
+.system-status-grid {
+    padding: 20px 24px 24px;
+    gap: 18px;
+}
+
+.system-status-detail {
+    margin-top: 8px;
+    line-height: 1.5;
+}
+
+.system-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.system-filter-select {
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background-color: #ffffff;
+    font-size: 13px;
+    font-family: inherit;
+    color: #0f172a;
+    cursor: pointer;
+}
+
+.system-filter-select:focus {
+    outline: none;
+    border-color: #1d63ff;
+    box-shadow: 0 0 0 3px rgba(29, 99, 255, 0.12);
+}
+
+.system-filter-input {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #0f172a;
+    background-color: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.system-filter-input::placeholder {
+    color: #94a3b8;
+}
+
+.system-filter-input:focus {
+    outline: none;
+    border-color: #1d63ff;
+    box-shadow: 0 0 0 3px rgba(29, 99, 255, 0.12);
+}
+
+.system-filter-btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .system-status-grid {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .system-filter-input {
+        min-width: 100%;
+    }
+}

@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 require('./config/database');
+const SystemLog = require('./models/SystemLog');
 
 const app = express();
 app.use(cors({
@@ -54,13 +55,27 @@ app.use('/api/train-status', require('./routes/trainStatusRoutes'));
 app.use('/api/suigun-status', require('./routes/suigunStatusRoutes'));
 app.use('/api/mito-status', require('./routes/mitoStatusRoutes'));
 app.use('/api/bus-schedule', require('./routes/busScheduleRoutes'));
+app.use('/api/system', require('./routes/systemRoutes'));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', system: '安心通学ナビ delay-0' });
 });
 
-app.use((error, req, res, next) => {
+app.use(async (error, req, res, next) => {
   console.error(error);
+  try {
+    const isDbErr =
+      error.code === 'ECONNREFUSED' ||
+      error.code === 'PROTOCOL_CONNECTION_LOST' ||
+      String(error.message || '').toLowerCase().includes('mysql');
+    await SystemLog.createErrorLog({
+      errorCategory: isDbErr ? 'DB接続' : 'システム',
+      sourceName: `${req.method} ${req.originalUrl || req.path}`,
+      errorMessage: error.message || 'サーバー内部でエラーが発生しました。',
+      contextInfo: error.code ? `code=${error.code}` : null
+    });
+  } catch (_) {}
+
   res.status(error.statusCode || 500).json({
     success: false,
     message: error.statusCode ? error.message : 'サーバー内部でエラーが発生しました。'

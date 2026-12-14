@@ -6,6 +6,7 @@ const CommuterPass = require('../models/CommuterPass');
 const NotificationSettings = require('../models/NotificationSettings');
 const Inquiry = require('../models/Inquiry');
 const PasswordReset = require('../models/PasswordReset');
+const SystemLog = require('../models/SystemLog');
 const transporter = require('../config/email');
 
 // 日付が YYYY-MM-DD 形式の正しい日付か確認
@@ -607,6 +608,15 @@ exports.updateUserByAdmin = async (req, res) => {
             req.session.user.user_name = trimmedName;
         }
 
+        SystemLog.createOperationLog({
+            adminUserId: req.session?.user?.user_id,
+            category: 'ユーザー管理',
+            actionName: 'ユーザー氏名更新',
+            targetInfo: `ユーザーID: ${targetUserId}`,
+            resultStatus: '成功',
+            detailMessage: `新氏名: ${trimmedName}`
+        }).catch(() => {});
+
         return res.json({
             success: true,
             message: '氏名を更新しました。',
@@ -617,6 +627,23 @@ exports.updateUserByAdmin = async (req, res) => {
         });
     } catch (error) {
         console.error('ユーザー氏名更新エラー:', error);
+
+        SystemLog.createOperationLog({
+            adminUserId: req.session?.user?.user_id,
+            category: 'ユーザー管理',
+            actionName: 'ユーザー氏名更新',
+            targetInfo: `ユーザーID: ${req.params.userId}`,
+            resultStatus: '失敗',
+            detailMessage: error.message || '氏名の更新に失敗しました。'
+        }).catch(() => {});
+
+        SystemLog.createErrorLog({
+            errorCategory: 'DB接続',
+            sourceName: 'PATCH /api/users/:userId',
+            errorMessage: error.message || '氏名の更新に失敗しました。',
+            contextInfo: `対象ユーザーID=${req.params.userId}`
+        }).catch(() => {});
+
         return res.status(500).json({
             success: false,
             message: error.message || '氏名の更新に失敗しました。'
@@ -651,12 +678,38 @@ exports.deleteUserByAdmin = async (req, res) => {
             });
         }
 
+        SystemLog.createOperationLog({
+            adminUserId: req.session?.user?.user_id,
+            category: 'ユーザー管理',
+            actionName: 'ユーザーアカウント削除',
+            targetInfo: `ユーザーID: ${targetUserId}`,
+            resultStatus: '成功',
+            detailMessage: 'アカウント削除完了'
+        }).catch(() => {});
+
         return res.json({
             success: true,
             message: 'ユーザーアカウントを削除しました。'
         });
     } catch (error) {
         console.error('ユーザー削除エラー:', error);
+
+        SystemLog.createOperationLog({
+            adminUserId: req.session?.user?.user_id,
+            category: 'ユーザー管理',
+            actionName: 'ユーザーアカウント削除',
+            targetInfo: `ユーザーID: ${req.params.userId}`,
+            resultStatus: '失敗',
+            detailMessage: error.message || 'ユーザーアカウントの削除に失敗しました。'
+        }).catch(() => {});
+
+        SystemLog.createErrorLog({
+            errorCategory: 'DB接続',
+            sourceName: 'DELETE /api/users/:userId',
+            errorMessage: error.message || 'ユーザーアカウントの削除に失敗しました。',
+            contextInfo: `対象ユーザーID=${req.params.userId}`
+        }).catch(() => {});
+
         return res.status(500).json({
             success: false,
             message: 'ユーザーアカウントの削除に失敗しました。'

@@ -1,5 +1,6 @@
 // バス運行情報API
 const BusSchedule = require('../models/BusSchedule');
+const SystemLog = require('../models/SystemLog');
 
 // HH:MM または HH:MM:SS 形式のバリデーションと正規化
 function normalizeTime(raw) {
@@ -31,6 +32,13 @@ exports.getBusSchedules = async (req, res) => {
       : await BusSchedule.findAll();
     res.json({ success: true, data });
   } catch (error) {
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'GET /api/bus-schedule',
+      errorMessage: error.message || 'バス時刻表の取得に失敗しました。',
+      contextInfo: 'バス運行情報取得'
+    }).catch(() => {});
+
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -43,6 +51,13 @@ exports.getBusSchedule = async (req, res) => {
     }
     res.json({ success: true, data: schedule });
   } catch (error) {
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'GET /api/bus-schedule/:busId',
+      errorMessage: error.message || 'バス便の取得に失敗しました。',
+      contextInfo: `便ID=${req.params.busId}`
+    }).catch(() => {});
+
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -66,6 +81,15 @@ exports.addBusSchedule = async (req, res) => {
     }
 
     const updated = await BusSchedule.addService(time, scheduleType);
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス便追加',
+      targetInfo: `時刻: ${time.slice(0, 5)}（${scheduleType}）`,
+      resultStatus: '成功',
+      detailMessage: '新規バス便を追加'
+    }).catch(() => {});
+
     return res.status(201).json({
       success: true,
       message: '新しいバス便を追加しました。',
@@ -73,6 +97,28 @@ exports.addBusSchedule = async (req, res) => {
     });
   } catch (error) {
     console.error('バス便追加エラー:', error);
+
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス便追加',
+      targetInfo: `時刻: ${req.body?.bus_time || '-'}`,
+      resultStatus: '失敗',
+      detailMessage: error.message || 'バス便の追加に失敗しました。'
+    }).catch(() => {});
+
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'POST /api/bus-schedule',
+      errorMessage: error.message || 'バス便の追加に失敗しました。',
+      contextInfo: `時刻=${req.body?.bus_time || '-'}`
+    }).catch(() => {});SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'POST /api/bus-schedule',
+      errorMessage: error.message || 'バス便の追加に失敗しました。',
+      contextInfo: `時刻=${req.body?.bus_time || '-'}`
+    }).catch(() => {});
+
     return res.status(500).json({ success: false, message: 'バス便の追加に失敗しました。' });
   }
 };
@@ -108,6 +154,15 @@ exports.updateBusSchedule = async (req, res) => {
       return res.status(404).json({ success: false, message: '対象のバス便が見つかりません。' });
     }
 
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス時刻変更',
+      targetInfo: `便ID: ${targetId} → ${time.slice(0, 5)}（${scheduleType}）`,
+      resultStatus: '成功',
+      detailMessage: '発車時刻を更新'
+    }).catch(() => {});
+
     return res.json({
       success: true,
       message: '発車時刻を更新しました。',
@@ -115,6 +170,23 @@ exports.updateBusSchedule = async (req, res) => {
     });
   } catch (error) {
     console.error('バス時刻更新エラー:', error);
+
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス時刻変更',
+      targetInfo: `便ID: ${req.params.busId}`,
+      resultStatus: '失敗',
+      detailMessage: error.message || '発車時刻の更新に失敗しました。'
+    }).catch(() => {});
+
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'PUT /api/bus-schedule/:busId',
+      errorMessage: error.message || '発車時刻の更新に失敗しました。',
+      contextInfo: `便ID=${req.params.busId}`
+    }).catch(() => {});
+
     return res.status(500).json({ success: false, message: '発車時刻の更新に失敗しました。' });
   }
 };
@@ -132,6 +204,15 @@ exports.deleteBusSchedule = async (req, res) => {
       return res.status(404).json({ success: false, message: '削除対象のバス便が見つかりません。' });
     }
 
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス便削除',
+      targetInfo: `便ID: ${targetId}`,
+      resultStatus: '成功',
+      detailMessage: 'バス便を削除'
+    }).catch(() => {});
+
     return res.json({
       success: true,
       message: 'バス便を削除しました。',
@@ -139,6 +220,23 @@ exports.deleteBusSchedule = async (req, res) => {
     });
   } catch (error) {
     console.error('バス便削除エラー:', error);
+
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: 'バス便削除',
+      targetInfo: `便ID: ${req.params.busId}`,
+      resultStatus: '失敗',
+      detailMessage: error.message || 'バス便の削除に失敗しました。'
+    }).catch(() => {});
+
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'DELETE /api/bus-schedule/:busId',
+      errorMessage: error.message || 'バス便の削除に失敗しました。',
+      contextInfo: `便ID=${req.params.busId}`
+    }).catch(() => {});
+
     return res.status(500).json({ success: false, message: 'バス便の削除に失敗しました。' });
   }
 };
@@ -151,6 +249,16 @@ exports.resetBusSchedules = async (req, res) => {
     }
 
     const updated = await BusSchedule.resetToDefault();
+
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: '通常ダイヤ復元',
+      targetInfo: 'スクールバス時刻表',
+      resultStatus: '成功',
+      detailMessage: 'デフォルト時刻表へリセット'
+    }).catch(() => {});
+
     return res.json({
       success: true,
       message: '通常ダイヤに復元しました。',
@@ -158,6 +266,23 @@ exports.resetBusSchedules = async (req, res) => {
     });
   } catch (error) {
     console.error('通常ダイヤ復元エラー:', error);
+
+    SystemLog.createOperationLog({
+      adminUserId: req.session?.user?.user_id,
+      category: '時刻表管理',
+      actionName: '通常ダイヤ復元',
+      targetInfo: 'スクールバス時刻表',
+      resultStatus: '失敗',
+      detailMessage: error.message || '通常ダイヤへの復元に失敗しました。'
+    }).catch(() => {});
+
+    SystemLog.createErrorLog({
+      errorCategory: 'DB接続',
+      sourceName: 'POST /api/bus-schedule/reset',
+      errorMessage: error.message || '通常ダイヤへの復元に失敗しました。',
+      contextInfo: '通常ダイヤ復元'
+    }).catch(() => {});
+
     return res.status(500).json({ success: false, message: '通常ダイヤへの復元に失敗しました。' });
   }
 };

@@ -9,8 +9,31 @@ const CATEGORY_TO_LABEL = {
 // ダッシュボードのデータ取得表示
 document.addEventListener('DOMContentLoaded', async () => {
     await loadDashboardSummary();
+    await loadErrorLogsSummary();
     await loadRecentNotifications();
 });
+
+// エラー履歴の件数取得
+async function loadErrorLogsSummary() {
+    const countEl = document.getElementById('errorLogsCountSummary');
+    if (!countEl) return;
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/system/error-logs?limit=100`, {
+            method: 'GET',
+            credentials: 'include'
+        });
+        if (!res.ok) return;
+
+        const json = await res.json().catch(() => ({}));
+        if (!json.success) return;
+
+        const logs = Array.isArray(json.data) ? json.data : [];
+        countEl.textContent = String(logs.length);
+    } catch (error) {
+        console.warn('エラー履歴件数の取得に失敗しました', error);
+    }
+}
 
 // サマリーカードの取得
 async function loadDashboardSummary() {
@@ -33,7 +56,6 @@ async function loadDashboardSummary() {
         setCount('totalUsers', summary.totalUsers);
         setCount('activeNotifications', summary.activeNotifications);
         setCount('totalBuses', summary.totalBuses);
-        setCount('pendingResets', summary.pendingResets);
     } catch (error) {
         console.warn('ダッシュボード集計の取得に失敗しました', error);
     }
