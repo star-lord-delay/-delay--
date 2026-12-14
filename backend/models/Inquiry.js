@@ -1,8 +1,10 @@
-// inquiry_tbl
+
 const pool = require('../config/database');
 
 module.exports = {
+    // ==============================
     // お問い合わせをデータベースに保存
+    // ==============================
     async create(userId, inquiry) {
         const [result] = await pool.query(
             `INSERT INTO inquiry_tbl (
@@ -31,87 +33,72 @@ module.exports = {
     },
 
     // ==============================
-    // お問い合わせ送信
+    // 管理者：お問い合わせ一覧取得
     // ==============================
-    async submitInquiry(req, res) {
-        try {
-            // ログイン確認
-            if (!req.session.user) {
-                return res.status(401).json({
-                    success: false,
-                    message: 'ログインしてください。'
-                });
-            }
+    async findAll() {
+        const [rows] = await pool.query(
+            `SELECT
+                i.inquiry_id,
+                i.user_id,
+                u.user_name,
+                u.email,
+                i.inquiry_type,
+                i.subject,
+                i.message,
+                i.status,
+                i.created_at
+            FROM inquiry_tbl i
+            LEFT JOIN user_tbl u
+                ON i.user_id = u.user_id
+            ORDER BY
+                CASE i.status
+                    WHEN '未対応' THEN 1
+                    WHEN '対応中' THEN 2
+                    WHEN '対応済み' THEN 3
+                    ELSE 4
+                END,
+                i.created_at DESC`
+        );
 
-            const userId = req.session.user.user_id;
-
-            const {
-                inquiry_type,
-                subject,
-                message
-            } = req.body;
-
-            // 入力チェック
-            if (
-                !inquiry_type ||
-                !subject ||
-                !message ||
-                !String(subject).trim() ||
-                !String(message).trim()
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'お問い合わせの種類・件名・内容を入力してください。'
-                });
-            }
-
-            if (String(subject).trim().length > 100) {
-                return res.status(400).json({
-                    success: false,
-                    message: '件名は100文字以内で入力してください。'
-                });
-            }
-
-            if (String(message).trim().length > 2000) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'お問い合わせ内容は2000文字以内で入力してください。'
-                });
-            }
-
-            const allowedTypes = [
-                '不具合・エラー',
-                '機能について',
-                'その他'
-            ];
-
-            if (!allowedTypes.includes(inquiry_type)) {
-                return res.status(400).json({
-                    success: false,
-                    message: 'お問い合わせの種類が正しくありません。'
-                });
-            }
-
-            // データベースに保存
-            const inquiry = await Inquiry.create(userId, {
-                inquiry_type,
-                subject: String(subject).trim(),
-                message: String(message).trim()
-            });
-
-            return res.status(201).json({
-                success: true,
-                message: 'お問い合わせを受け付けました。',
-                data: inquiry
-            });
-
-        } catch (error) {
-            console.error('お問い合わせ送信エラー:', error);
-
-            return res.status(500).json({
-                success: false,
-                message: 'お問い合わせの送信に失敗しました。'
-            });
-        }
+        return rows;
     },
+
+    // ==============================
+    // 管理者：お問い合わせ詳細取得
+    // ==============================
+    async findById(inquiryId) {
+        const [rows] = await pool.query(
+            `SELECT
+                i.inquiry_id,
+                i.user_id,
+                u.user_name,
+                u.email,
+                i.inquiry_type,
+                i.subject,
+                i.message,
+                i.status,
+                i.created_at
+            FROM inquiry_tbl i
+            LEFT JOIN user_tbl u
+                ON i.user_id = u.user_id
+            WHERE i.inquiry_id = ?`,
+            [inquiryId]
+        );
+
+        return rows[0] || null;
+    },
+
+    // ==============================
+    // 管理者：対応状況更新
+    // ==============================
+    async updateStatus(inquiryId, status) {
+        const [result] = await pool.query(
+            `UPDATE inquiry_tbl
+            SET status = ?
+            WHERE inquiry_id = ?`,
+            [status, inquiryId]
+        );
+
+        return result.affectedRows > 0;
+    }
 };

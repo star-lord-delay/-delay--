@@ -25,6 +25,29 @@ const isValidDate = (date) => {
     );
 };
 
+// ==============================
+// 管理者権限チェック
+// ==============================
+const checkAdmin = (req, res) => {
+    if (!req.session.user) {
+        res.status(401).json({
+            success: false,
+            message: 'ログインしてください。'
+        });
+        return false;
+    }
+
+    if (Number(req.session.user.role_id) !== 2) {
+        res.status(403).json({
+            success: false,
+            message: '管理者権限が必要です。'
+        });
+        return false;
+    }
+
+    return true;
+};
+
 function getResetUrl(rawToken) {
     const baseUrl = (process.env.FRONTEND_BASE_URL || 'http://127.0.0.1:5500/frontend/pages').replace(/\/+$/, '');
     return `${baseUrl}/reset-password.html?token=${encodeURIComponent(rawToken)}`;
@@ -551,6 +574,142 @@ exports.submitInquiry = async (req, res) => {
         });
     }
 };
+
+// ========================================
+// 管理者：お問い合わせ一覧取得
+// GET /api/users/admin/inquiries
+// ========================================
+
+exports.getAdminInquiries = async (req, res) => {
+    try {
+        if (!checkAdmin(req, res)) return;
+
+        const inquiries = await Inquiry.findAll();
+
+        return res.json({
+            success: true,
+            data: inquiries
+        });
+
+    } catch (error) {
+        console.error('お問い合わせ一覧取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'お問い合わせ一覧の取得に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
+
+// ========================================
+// 管理者：お問い合わせ詳細取得
+// GET /api/users/admin/inquiries/:inquiryId
+// ========================================
+
+exports.getAdminInquiryById = async (req, res) => {
+    try {
+        if (!checkAdmin(req, res)) return;
+
+        const inquiryId = Number(req.params.inquiryId);
+
+        if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'お問い合わせIDが正しくありません。'
+            });
+        }
+
+        const inquiry = await Inquiry.findById(inquiryId);
+
+        if (!inquiry) {
+            return res.status(404).json({
+                success: false,
+                message: 'お問い合わせが見つかりません。'
+            });
+        }
+
+        return res.json({
+            success: true,
+            data: inquiry
+        });
+
+    } catch (error) {
+        console.error('お問い合わせ詳細取得エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'お問い合わせ詳細の取得に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
+// ========================================
+// 管理者：お問い合わせ対応状況更新
+// PATCH /api/users/admin/inquiries/:inquiryId/status
+// ========================================
+
+exports.updateAdminInquiryStatus = async (req, res) => {
+    try {
+        if (!checkAdmin(req, res)) return;
+
+        const inquiryId = Number(req.params.inquiryId);
+        const { status } = req.body;
+
+        if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'お問い合わせIDが正しくありません。'
+            });
+        }
+
+        const allowedStatuses = [
+            '未対応',
+            '対応中',
+            '対応済み'
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: '対応状況が正しくありません。'
+            });
+        }
+
+        // 対象のお問い合わせが存在するか確認
+        const inquiry = await Inquiry.findById(inquiryId);
+
+        if (!inquiry) {
+            return res.status(404).json({
+                success: false,
+                message: 'お問い合わせが見つかりません。'
+            });
+        }
+
+        await Inquiry.updateStatus(inquiryId, status);
+
+        return res.json({
+            success: true,
+            message: 'お問い合わせの対応状況を更新しました。',
+            data: {
+                inquiry_id: inquiryId,
+                status: status
+            }
+        });
+
+    } catch (error) {
+        console.error('お問い合わせ対応状況更新エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'お問い合わせの対応状況の更新に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
+
 
 
 // ========================================

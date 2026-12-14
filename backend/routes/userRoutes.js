@@ -64,6 +64,31 @@ router.post(
 );
 
 // ==============================
+// 管理者：お問い合わせ管理
+// ==============================
+
+// お問い合わせ一覧取得
+router.get(
+    '/admin/inquiries',
+    requirePermission('inquiries'),
+    controller.getAdminInquiries
+);
+
+// お問い合わせ詳細取得
+router.get(
+    '/admin/inquiries/:inquiryId',
+    requirePermission('inquiries'),
+    controller.getAdminInquiryById
+);
+
+// お問い合わせ対応状況更新
+router.patch(
+    '/admin/inquiries/:inquiryId/status',
+    requirePermission('inquiries'),
+    controller.updateAdminInquiryStatus
+);
+
+// ==============================
 // ユーザー情報（個別ID指定）
 // ==============================
 
