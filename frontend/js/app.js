@@ -270,6 +270,7 @@ async function updateApp(stationName) {
         const statusLabel = document.getElementById('recStatusLabel');
         const planBox = document.getElementById('planBox');
         const alertBanner = document.getElementById('alertBanner');
+        const alertText = document.getElementById('alert-Text');
         const alternativeBox = document.getElementById('alternativeRouteBox');
         // エラーの種類を判別
     let errorMessage = '';
@@ -385,7 +386,7 @@ function renderUI(stationName, trainData, busData) {
         // 前回の通知と通知時間が違う場合通知を出す
         if (trainData.delayMinutes !== savedDelay) {
             if ("Notification" in window && Notification.permission === "granted") {
-                new Notification("安心通学ナビ delay-0", {
+                new Notification("Go School", {
                     body: `${stationName}駅を通る路線で${trainData.delayMinutes}分の遅延が発生しています。`,
                 });
             }
@@ -395,8 +396,10 @@ function renderUI(stationName, trainData, busData) {
         alertBanner.style.display = 'block';
         alertText.textContent = trainData.alertMessage;
     } else {
-        alertBanner.style.display = 'none';
-        headerTag.textContent = "安心通学ナビ delay-0";
+        if (alertBanner) alertBanner.style.display = 'none';
+        if (headerTag) {
+            headerTag.textContent = "Go School";
+        }
         sessionStorage.setItem('lastNotifiedDelay', '0'); // 遅延がない場合は通知時間をリセット
     }
 
