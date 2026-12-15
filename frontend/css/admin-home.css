@@ -1261,3 +1261,220 @@ body {
         padding: 16px;
     }
 }
+
+/* ===== 管理者設定画面用スタイル ===== */
+[hidden] {
+    display: none !important;
+}
+
+.total-admin {
+    font-size: 13px;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.role-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding: 20px 24px 0;
+}
+
+.role-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.role-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.role-description {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.permission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #334155;
+    margin: 4px 0 8px;
+    flex: 1;
+}
+
+.permission-list span {
+    padding: 6px 10px;
+    background-color: #f8fafc;
+    border-radius: 6px;
+}
+
+.sub-panel {
+    margin: 20px 24px 24px;
+    padding: 20px 22px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.sub-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 16px;
+}
+
+.sub-panel .form-group {
+    margin-bottom: 16px;
+}
+
+.sub-panel .form-group:last-of-type {
+    margin-bottom: 18px;
+}
+
+.sub-panel input[type="text"],
+.sub-panel input[type="email"],
+.sub-panel input[type="tel"],
+.sub-panel select,
+.contact-section input[type="text"],
+.contact-section input[type="email"],
+.contact-section input[type="tel"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #0f172a;
+    background-color: #ffffff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.sub-panel input:focus,
+.sub-panel select:focus,
+.contact-section input:focus {
+    outline: none;
+    border-color: #1d63ff;
+    box-shadow: 0 0 0 3px rgba(29, 99, 255, 0.12);
+}
+
+.permission-checkboxes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    padding-top: 4px;
+}
+
+.permission-checkboxes label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+.permission-checkboxes input[type="checkbox"] {
+    width: auto;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 20px;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-note {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.empty-message {
+    text-align: center;
+    color: #64748b;
+    padding: 24px 16px !important;
+}
+
+.delete-btn {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.delete-btn:hover {
+    background-color: #fee2e2;
+}
+
+/* お問い合わせ先・緊急連絡先設定 */
+.contact-content {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.contact-section {
+    padding: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+
+.save-area {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.settings-message {
+    font-size: 13px;
+    color: #059669;
+    text-align: right;
+    min-height: 20px;
+}
+
+@media (max-width: 1024px) {
+    .role-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .role-grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sub-panel {
+        margin: 16px;
+        padding: 16px;
+    }
+
+    .contact-content {
+        padding: 16px;
+    }
+}
