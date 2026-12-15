@@ -58,6 +58,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 `
             },
             {
+                href: 'admin-system.html',
+                label: 'システム管理',
+                icon: `
+                    <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                `
+            },
+            {
                 href: 'admin-settings.html',
                 label: '管理者設定',
                 icon: `
@@ -105,8 +114,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             <div class="admin-profile-card">
                 <div class="profile-label">ログイン中の管理者</div>
-                <div class="profile-email" id="adminEmail">admin@example.com</div>
-                <div class="profile-role">全管理者</div>
+                <div class="profile-email" id="adminEmail">読み込み中...</div>
+                <div class="profile-role" id="adminRole">読み込み中...</div>
             </div>
 
             <nav class="sidebar-nav">
@@ -131,9 +140,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ==============================
     // 管理者情報取得
     // ==============================
+
     const adminEmailEl = document.getElementById('adminEmail');
+    const adminRoleEl = document.getElementById('adminRole') || document.querySelector('.profile-role');
     const adminNameBadgeEl = document.getElementById('adminNameBadge');
     const logoutBtn = document.getElementById('logoutBtn');
+
+    const ROLE_MAP = {
+        2: '全権管理者',
+        3: '運行管理者',
+        4: '教員',
+        5: '事務'
+    };
 
     try {
         const res = await fetch(`${API_BASE_URL}/users/me`, {
@@ -153,13 +171,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            if (adminEmailEl && user.email) {
-                adminEmailEl.textContent = user.email;
+            if (adminEmailEl) {
+                adminEmailEl.textContent = user.email || user.user_name || '';
+            }
+
+            if (adminRoleEl) {
+                const rawRole = user.role_name || ROLE_MAP[roleId] || '管理者';
+                adminRoleEl.textContent = rawRole === '全管理者' ? '全権管理者' : rawRole;
             }
 
             if (adminNameBadgeEl && user.user_name) {
                 adminNameBadgeEl.textContent = `管理者: ${user.user_name}`;
             }
+        } else {
+            window.location.href = 'login.html';
         }
     } catch (error) {
         console.error('管理者情報の取得に失敗しました', error);
