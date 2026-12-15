@@ -1,7 +1,16 @@
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+body {
+    background-color: #f8f9fa;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+    color: #333;
+    min-height: 100vh;
 }
 
 .welcome-body {
@@ -9,9 +18,7 @@
     margin: 0 auto;
     max-width: 480px;
     min-height: 100vh;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
     color: #333;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.08);
     display: flex;
     flex-direction: column;
 }
@@ -21,20 +28,20 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 40px 24px 36px;
-    gap: 28px;
+    padding: 36px 20px 32px;
+    gap: 24px;
 }
 
 /* ロゴ・タイトル */
 .hero-section {
     text-align: center;
-    padding-top: 12px;
+    padding-top: 8px;
 }
 
 .logo-wrapper {
-    width: 112px;
-    height: 112px;
-    margin: 0 auto 16px;
+    width: 104px;
+    height: 104px;
+    margin: 0 auto 14px;
     background-color: #fff;
     border-radius: 50%;
     display: flex;
@@ -55,7 +62,7 @@
     font-weight: bold;
     color: #1a73e8;
     letter-spacing: 0.02em;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .brand-sub {
@@ -69,7 +76,8 @@
 }
 
 /* 機能紹介 */
-.features-list {
+.features-list,
+.feature-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -106,19 +114,22 @@
 }
 
 .btn {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
-    padding: 15px;
+    padding: 14px 20px;
     border-radius: 28px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: bold;
     text-align: center;
     text-decoration: none;
-    transition: opacity 0.2s, background-color 0.2s;
+    transition: opacity 0.2s, background-color 0.2s, transform 0.1s;
 }
 
 .btn:active {
     opacity: 0.85;
+    transform: scale(0.99);
 }
 
 .btn-primary {
@@ -127,8 +138,76 @@
     box-shadow: 0 4px 12px rgba(26, 115, 232, 0.25);
 }
 
+.btn-primary:hover {
+    background-color: #1557b0;
+}
+
 .btn-outline {
     background-color: #fff;
     color: #1a73e8;
     border: 2px solid #1a73e8;
+}
+
+@media (min-width: 768px) {
+    body {
+        background-color: #f8f9fa;
+        padding: 0;
+        display: block;
+    }
+
+    .welcome-body {
+        max-width: 100%;
+        width: 100%;
+        min-height: 100vh;
+        margin: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background-color: #f8f9fa;
+    }
+
+    .welcome-container {
+        max-width: 1200px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 48px 40px;
+        gap: 36px;
+        justify-content: center;
+    }
+
+    .logo-wrapper {
+        width: 112px;
+        height: 112px;
+    }
+
+    .app-title {
+        font-size: 32px;
+    }
+
+    .app-tagline {
+        font-size: 16px;
+    }
+
+    .features-list,
+    .feature-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .feature-card {
+        padding: 22px;
+    }
+
+    .action-buttons {
+        flex-direction: row;
+        justify-content: center;
+        gap: 16px;
+        margin-top: 8px;
+    }
+
+    .btn {
+        width: auto;
+        min-width: 240px;
+        padding: 15px 32px;
+    }
 }

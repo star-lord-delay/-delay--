@@ -27,12 +27,12 @@ font: inherit;
 }
 
 .login-container {
-min-height: 100vh;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-padding: 32px 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
 }
 
 .login-card {
@@ -48,19 +48,26 @@ box-shadow: 0 12px 36px rgba(30, 64, 120, 0.10);
 /* ロゴ・タイトル */
 .brand {
 text-align: center;
-margin-bottom: 30px;
+margin-bottom: 18px;
 }
 
 .brand-icon {
-display: flex;
-align-items: center;
-justify-content: center;
-width: 68px;
-height: 68px;
-margin: 0 auto 14px;
-border-radius: 20px;
-background: #155eef;
-font-size: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 10px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+.brand-logo-img {
+width: 100%;
+height: 100%;
+object-fit: contain;
 }
 
 .brand h1 {
@@ -78,14 +85,14 @@ font-weight: bold;
 }
 
 .catchphrase {
-margin: 14px 0 0;
+margin: 8px 0 0;
 color: #64748b;
-font-size: 14px;
+font-size: 13px;
 }
 
 /* 見出し */
 .form-heading {
-margin-bottom: 24px;
+margin-bottom: 16px;
 }
 
 .form-heading h2 {
@@ -102,13 +109,13 @@ color: #64748b;
 
 /* 入力欄 */
 .form-group {
-margin-bottom: 20px;
+margin-bottom: 14px;
 }
 
 .form-group label {
 display: block;
-margin-bottom: 8px;
-font-size: 14px;
+margin-bottom: 6px;
+font-size: 13px;
 font-weight: bold;
 color: #334155;
 }
@@ -116,7 +123,7 @@ color: #334155;
 .form-group input {
 width: 100%;
 min-width: 0;
-padding: 13px 14px;
+padding: 10px 12px;
 border: 1px solid #cbd5e1;
 border-radius: 9px;
 background: #ffffff;
@@ -165,6 +172,8 @@ background: #ffffff;
 color: #155eef;
 cursor: pointer;
 font-size: 13px;
+white-space: nowrap;
+flex-shrink: 0;
 }
 
 .toggle-password:hover {
@@ -186,7 +195,7 @@ color: #067647;
 /* ログインボタン */
 .login-button {
 width: 100%;
-padding: 14px;
+padding: 12px;
 border: none;
 border-radius: 10px;
 background: #155eef;
@@ -212,13 +221,13 @@ outline-offset: 3px;
 
 /* 新規登録 */
 .login-footer {
-margin-top: 26px;
+margin-top: 16px;
 text-align: center;
 font-size: 13px;
 }
 
 .login-footer p {
-margin: 0 0 8px;
+margin: 0 0 4px;
 color: #64748b;
 }
 
@@ -233,7 +242,7 @@ text-decoration: underline;
 }
 
 .copyright {
-margin: 22px 0 0;
+margin: 12px 0 0;
 color: #7186a5;
 font-size: 12px;
 text-align: center;
@@ -244,6 +253,8 @@ text-align: center;
 .login-container {
     padding: 20px 14px;
 }
+
+
 
 .login-card {
     padding: 28px 22px;
