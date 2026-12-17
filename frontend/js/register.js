@@ -1,7 +1,7 @@
 'use strict';
 
 // バックエンドの登録API
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = '/api';
 
 const registerForm = document.getElementById('registerForm');
 const nameInput = document.getElementById('name');
