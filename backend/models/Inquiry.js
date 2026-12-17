@@ -46,7 +46,10 @@ module.exports = {
                 i.subject,
                 i.message,
                 i.status,
-                i.created_at
+                i.created_at,
+                i.admin_reply,
+                i.replied_at,
+                i.replied_by
             FROM inquiry_tbl i
             LEFT JOIN user_tbl u
                 ON i.user_id = u.user_id
@@ -77,7 +80,10 @@ module.exports = {
                 i.subject,
                 i.message,
                 i.status,
-                i.created_at
+                i.created_at,
+                i.admin_reply,
+                i.replied_at,
+                i.replied_by
             FROM inquiry_tbl i
             LEFT JOIN user_tbl u
                 ON i.user_id = u.user_id
@@ -97,6 +103,27 @@ module.exports = {
             SET status = ?
             WHERE inquiry_id = ?`,
             [status, inquiryId]
+        );
+
+        return result.affectedRows > 0;
+    },
+
+    // ==============================
+    // 管理者：お問い合わせへの返信
+    // ==============================
+    async updateReply(inquiryId, reply, adminId) {
+        const [result] = await pool.query(
+            `UPDATE inquiry_tbl
+            SET
+                admin_reply = ?,
+                replied_at = NOW(),
+                replied_by = ?
+            WHERE inquiry_id = ?`,
+            [
+                reply,
+                adminId,
+                inquiryId
+            ]
         );
 
         return result.affectedRows > 0;

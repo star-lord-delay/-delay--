@@ -151,6 +151,49 @@
                         <option value="対応済み">対応済み</option>
                     </select>
                 </div>
+                
+                <!-- 管理者からの返信（既存返信の表示） -->
+                <div class="inquiry-message-section">
+                    <span class="inquiry-detail-label">管理者からの返信</span>
+
+                    <div
+                        class="inquiry-message-content"
+                        id="detailAdminReply"
+                    >
+                        まだ返信はありません。
+                    </div>
+
+                    <p class="inquiry-reply-date" id="detailRepliedAt"></p>
+                </div>
+
+                <!-- 返信入力 -->
+                <div class="inquiry-reply-section">
+                    <label
+                        for="inquiryReplyInput"
+                        class="inquiry-detail-label"
+                    >
+                        返信内容
+                    </label>
+
+                    <textarea
+                        id="inquiryReplyInput"
+                        rows="5"
+                        maxlength="2000"
+                        placeholder="お問い合わせへの返信を入力してください。"
+                    ></textarea>
+
+                    <p class="inquiry-reply-help">
+                        2000文字以内で入力してください。
+                    </p>
+
+                    <button
+                        type="button"
+                        class="btn-primary"
+                        id="sendInquiryReplyBtn"
+                    >
+                        返信する
+                    </button>
+                </div>
             </div>
 
             <div class="modal-footer inquiry-modal-footer">

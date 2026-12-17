@@ -237,3 +237,49 @@
         padding: 14px;
     }
 }
+
+/* ======================================
+   お問い合わせ返信
+====================================== */
+
+.inquiry-reply-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.inquiry-reply-section textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.inquiry-reply-section textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.inquiry-reply-section button {
+    margin-top: 12px;
+}
+
+.inquiry-reply-help {
+    margin-top: 6px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.inquiry-reply-date {
+    margin-top: 8px;
+    color: #6b7280;
+    font-size: 12px;
+}

@@ -88,6 +88,15 @@ router.patch(
     controller.updateAdminInquiryStatus
 );
 
+
+// お問い合わせへの返信
+router.post(
+    '/admin/inquiries/:inquiryId/reply',
+    requirePermission('inquiries'),
+    controller.replyAdminInquiry
+);
+
+
 // ==============================
 // ユーザー情報（個別ID指定）
 // ==============================

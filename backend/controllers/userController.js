@@ -8,6 +8,7 @@ const Inquiry = require('../models/Inquiry');
 const PasswordReset = require('../models/PasswordReset');
 const SystemLog = require('../models/SystemLog');
 const transporter = require('../config/email');
+const NotificationStatus = require('../models/NotificationStatus');
 
 // 日付が YYYY-MM-DD 形式の正しい日付か確認
 const isValidDate = (date) => {
@@ -710,6 +711,102 @@ exports.updateAdminInquiryStatus = async (req, res) => {
     }
 };
 
+
+// ========================================
+// 管理者：お問い合わせへの返信
+// POST /api/users/admin/inquiries/:inquiryId/reply
+// ========================================
+
+exports.replyAdminInquiry = async (req, res) => {
+    try {
+        // 管理者権限確認
+        if (!checkAdmin(req, res)) return;
+
+        const inquiryId = Number(req.params.inquiryId);
+        const { reply } = req.body;
+
+        // お問い合わせID確認
+        if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'お問い合わせIDが正しくありません。'
+            });
+        }
+
+        // 返信内容確認
+        if (
+            typeof reply !== 'string' ||
+            !reply.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: '返信内容を入力してください。'
+            });
+        }
+
+        const trimmedReply = reply.trim();
+
+        if (trimmedReply.length > 2000) {
+            return res.status(400).json({
+                success: false,
+                message: '返信内容は2000文字以内で入力してください。'
+            });
+        }
+
+        // 対象のお問い合わせが存在するか確認
+        const inquiry = await Inquiry.findById(inquiryId);
+
+        if (!inquiry) {
+            return res.status(404).json({
+                success: false,
+                message: 'お問い合わせが見つかりません。'
+            });
+        }
+
+        // ログイン中の管理者ID
+        const adminId = req.session.user.user_id;
+
+        // 返信を保存
+        const updated = await Inquiry.updateReply(
+            inquiryId,
+            trimmedReply,
+            adminId
+        );
+
+        // 返信した学生に通知を作成
+        await NotificationStatus.createPersonalNotification({
+            user_id: inquiry.user_id,
+            title: 'お問い合わせへの返信が届きました',
+            content: `お問い合わせ「${inquiry.subject}」への管理者からの返信です。\n\n${trimmedReply}`
+        });
+
+        if (!updated) {
+            return res.status(500).json({
+                success: false,
+                message: '返信の保存に失敗しました。'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: 'お問い合わせに返信しました。',
+            data: {
+                inquiry_id: inquiryId,
+                admin_reply: trimmedReply,
+                replied_by: adminId
+            }
+        });
+
+    } catch (error) {
+        console.error('お問い合わせ返信エラー:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'お問い合わせへの返信に失敗しました。',
+            errorCode: error.code || 'UNKNOWN_ERROR'
+        });
+    }
+};
 
 
 // ========================================
