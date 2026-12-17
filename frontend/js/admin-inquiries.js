@@ -248,6 +248,10 @@ function setupInquiryEvents() {
         .addEventListener('click', saveInquiryStatus);
 }
 
+    // 管理者からの返信
+    document.getElementById('sendInquiryReplyBtn')
+        .addEventListener('click', sendInquiryReply);
+
 // ======================================
 // お問い合わせ詳細取得・表示
 // ======================================
@@ -299,6 +303,19 @@ async function openInquiryDetail(inquiryId) {
             INQUIRY_STATUSES.includes(inquiry.status)
                 ? inquiry.status
                 : '未対応';
+
+        // 以前の管理者返信を表示
+        document.getElementById('detailAdminReply').textContent =
+            inquiry.admin_reply || 'まだ返信はありません。';
+
+        // 返信日時を表示
+        document.getElementById('detailRepliedAt').textContent =
+            inquiry.replied_at
+                ? formatInquiryDate(inquiry.replied_at)
+                : '-';
+
+        // 返信入力欄を初期化
+        document.getElementById('inquiryReplyInput').value = '';
 
         document.getElementById('inquiryDetailModal').hidden = false;
 
@@ -377,4 +394,78 @@ function escapeInquiryHtml(value) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+}
+
+// ======================================
+// 管理者：お問い合わせへの返信
+// ======================================
+async function sendInquiryReply() {
+    if (currentInquiryId === null) {
+        alert('お問い合わせが選択されていません。');
+        return;
+    }
+
+    const input = document.getElementById('inquiryReplyInput');
+    const reply = input.value.trim();
+
+    if (!reply) {
+        alert('返信内容を入力してください。');
+        input.focus();
+        return;
+    }
+
+    if (reply.length > 2000) {
+        alert('返信内容は2000文字以内で入力してください。');
+        return;
+    }
+
+    const sendButton = document.getElementById('sendInquiryReplyBtn');
+
+    if (sendButton.disabled) return;
+
+    sendButton.disabled = true;
+    sendButton.textContent = '送信中...';
+
+    try {
+        const res = await fetch(
+            `${API_BASE_URL}/users/admin/inquiries/${encodeURIComponent(currentInquiryId)}/reply`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    reply: reply
+                })
+            }
+        );
+
+        const result = await res.json();
+
+        if (!res.ok || result.success === false) {
+            throw new Error(
+                result.message || '返信の送信に失敗しました。'
+            );
+        }
+
+        alert('お問い合わせに返信しました。');
+
+        // 保存した返信を再取得して表示
+        await openInquiryDetail(currentInquiryId);
+
+        // 一覧も更新
+        await loadInquiries();
+
+    } catch (error) {
+        console.error('お問い合わせ返信エラー:', error);
+
+        alert(
+            error.message || '返信の送信に失敗しました。'
+        );
+
+    } finally {
+        sendButton.disabled = false;
+        sendButton.textContent = '返信する';
+    }
 }
