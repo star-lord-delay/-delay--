@@ -72,11 +72,13 @@ loginForm.addEventListener("submit", async (event) => {
   message.classList.add("success");
 
 // ログインしたユーザーの権限によって画面を分ける
-if (data.user.role_id === 1) {
+const roleId = Number(data.user.role_id);
+
+if (roleId === 1) {
   // 学生
   window.location.href = "home.html";
 
-} else if (data.user.role_id === 2) {
+} else if (roleId > 1) {
   // 管理者
   window.location.href = "admin-home.html";
 
