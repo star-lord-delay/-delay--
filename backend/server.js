@@ -1,28 +1,43 @@
 const session = require('express-session');
+const MySQLStore = require('express-mysql-session')(session);
 const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
-require('./config/database');
+const pool = require('./config/database');
 const SystemLog = require('./models/SystemLog');
 
 const app = express();
+app.set('trust proxy', 1);
+
+const isProduction = process.env.NODE_ENV === 'production';
+
 app.use(cors({
-    origin: true,
+    origin: process.env.FRONTEND_ORIGIN || true,
     credentials: true
 }));
 app.use(express.json());
+
+// MySQLセッションストアの作成
+const sessionStore = new MySQLStore({
+    clearExpired: true,
+    checkExpirationInterval: 1000 * 60 * 15,
+    expiration: 1000 * 60 * 60 * 24
+}, pool);
+
 app.use(session({
     name: 'delay0.sid',
     secret: process.env.SESSION_SECRET || 'delay-0-local-development-secret',
+    store: sessionStore,
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: isProduction,
         sameSite: 'lax',
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
+
 app.use((req, res, next) => {
     console.log(
         'Session check:',

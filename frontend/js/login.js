@@ -51,7 +51,7 @@ loginForm.addEventListener("submit", async (event) => {
   message.textContent = "ログインを確認しています。";
 
   try {
-    const response = await fetch("http://127.0.0.1:3000/api/auth/login", {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
