@@ -86,7 +86,7 @@ async function loadDashboardSummaryFallback(setCount) {
     };
 
     const usersCount = await countFromEndpoint('/users');
-    const busEndpoints = ['/bus-schedules', '/buses', '/school-buses', '/admin/buses'];
+    const busEndpoints = ['/bus/schedules', '/schedules', '/bus-schedules', '/buses', '/school-buses', '/admin/buses'];
     let busesCount = null;
     for (const endpoint of busEndpoints) {
         busesCount = await countFromEndpoint(endpoint);
