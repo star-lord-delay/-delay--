@@ -32,10 +32,9 @@ async function fetchRouteStatuses() {
     const alertBanner = document.getElementById('alertBanner');
     const alertText = document.getElementById('alert-Text');
 
-    let htmlContent = '';
     let hasGlobalError = false;
 
-    for (const route of routeDefinitions) {
+    const results = await Promise.all(routeDefinitions.map(async (route) => {
         let delayMinutes = 0;
         let isCanceled = false;
         let alertMsg = '';
@@ -90,12 +89,10 @@ async function fetchRouteStatuses() {
                 if (busRes.ok) {
                     const busData = await busRes.json();
                     if (busData.candidates && busData.candidates.length > 0) {
-                        timetableHTML = busData.candidates.map(c => {
-                            if (c.trainTime && c.trainTime !== "--:--") {
-                                return `<li><span class="time">${c.trainTime}</span> <span class="dest">水戸方面</span></li>`;
-                            }
-                            return '';
-                        }).join('');
+                        timetableHTML = busData.candidates
+                            .filter(c => c.trainTime && c.trainTime !== "--:--") // ★ 追加: 空／未定を除外
+                            .map(c => `<li><span class="time">${c.trainTime}</span> <span class="dest">水戸方面</span></li>`) // ★ 変更
+                            .join('');
                     }
                 }
             }
@@ -150,7 +147,7 @@ async function fetchRouteStatuses() {
                 timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}更新`;
             }
 
-            htmlContent += `
+            return `
         <div class="route-card" data-status="${dataStatus}" data-stations="${route.stations.join(',')}">
             <div class="route-card-main">
                 <div class="route-header">
@@ -185,9 +182,8 @@ async function fetchRouteStatuses() {
             </div>
         </div>
         `;
-        await new Promise(resolve => setTimeout(resolve, 500)); // 0.5秒の遅延を追加
-    }
-    container.innerHTML = htmlContent;
+    }));
+    container.innerHTML = results.join('');
     if (hasGlobalError && alertBanner && alertText) {
         alertBanner.style.display = 'block';
         alertText.textContent = 'システムの一時的なエラーにより、情報を取得できませんでした。時間をおいて再度お試しください。';
