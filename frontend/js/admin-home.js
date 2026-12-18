@@ -37,28 +37,64 @@ async function loadErrorLogsSummary() {
 
 // サマリーカードの取得
 async function loadDashboardSummary() {
+    const setCount = (id, value) => {
+        const el = document.getElementById(id);
+        if (el && value !== undefined && value !== null) {
+            el.textContent = String(value);
+        }
+    };
+
     try {
         const res = await fetch(`${API_BASE_URL}/admin/dashboard`, {
             method: 'GET',
             credentials: 'include'
         });
 
-        if (!res.ok) return;
+        if (res.ok) {
+            const data = await res.json();
+            const summary = data.summary || data;
 
-        const data = await res.json();
-        const summary = data.summary || data;
-
-        const setCount = (id, value) => {
-            const el = document.getElementById(id);
-            if (el && value !== undefined) el.textContent = value;
-        };
-
-        setCount('totalUsers', summary.totalUsers);
-        setCount('activeNotifications', summary.activeNotifications);
-        setCount('totalBuses', summary.totalBuses);
+            setCount('totalUsers', summary.totalUsers);
+            setCount('activeNotifications', summary.activeNotifications);
+            setCount('totalBuses', summary.totalBuses);
+            return;
+        }
     } catch (error) {
         console.warn('ダッシュボード集計の取得に失敗しました', error);
     }
+
+    await loadDashboardSummaryFallback(setCount);
+}
+
+// 既存APIからユーザー数・バス便数を保管する関数
+async function loadDashboardSummaryFallback(setCount) {
+    const countFromEndpoint = async (path) => {
+        try {
+            const res = await fetch(`${API_BASE_URL}${path}`, {
+                method: 'GET',
+                credentials: 'include'
+            });
+            if (!res.ok) return null;
+            const json = await res.json().catch(() => ({}));
+            if (typeof json.total === 'number') return json.total;
+            if (typeof json.count === 'number') return json.count;
+            const list = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : null);
+            return list ? list.length : null;
+        } catch {
+            return null;
+        }
+    };
+
+    const usersCount = await countFromEndpoint('/users');
+    const busEndpoints = ['/bus-schedules', '/buses', '/school-buses', '/admin/buses'];
+    let busesCount = null;
+    for (const endpoint of busEndpoints) {
+        busesCount = await countFromEndpoint(endpoint);
+        if (busesCount !== null) break;
+    }
+
+    if (usersCount !== null) setCount('totalUsers', usersCount);
+    if (busesCount !== null) setCount('totalBuses', busesCount);
 }
 
 // 最近の通知の取得
