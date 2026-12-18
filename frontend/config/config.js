@@ -10,7 +10,8 @@ const TEST_MODE_DELAY = null;
 
 // 時刻テスト（"07:30" などをいれると全画面でその時間になります。本番は null にする）
 // ※もしVercel上でも昼・夜にデモを見せたい場合は、ここを "07:30" に固定してもOKです
-const TEST_MODE_TIME = IS_LOCAL ? "07:30" : null;
+// const TEST_MODE_TIME = IS_LOCAL ? "07:30" : null;
+const TEST_MODE_TIME = "07:30";
 
 // 各路線ごと遅延テスト
 const TEST_MODE_ROUTE_DELAYS = {
