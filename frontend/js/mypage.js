@@ -5,11 +5,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // API設定
     // ==============================
 
-    const API_BASE =
+    const API_BASE_URL =
     window.API_BASE_URL ||
-    (location.hostname === '127.0.0.1' || location.hostname === 'localhost'
-    ? 'http://127.0.0.1:3000/api'
-    : 'https://go-school-eta.vercel.app/api');
+    (location.hostname === "127.0.0.1" || location.hostname === "localhost"
+        ? "http://127.0.0.1:3000/api"
+        : "https://go-school-eta.vercel.app/api");
     // ==============================
     // ユーザーデータ
     // ==============================
